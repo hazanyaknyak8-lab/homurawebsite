@@ -192,6 +192,10 @@ button{font:inherit;color:inherit}
 .tag.so{background:rgba(251,191,36,.12);color:var(--warn)}
 .tag.prem{background:rgba(183,156,255,.14);color:var(--accent-2)}
 .tag.slash{background:rgba(52,211,153,.12);color:var(--good)}
+.tag.kb{background:rgba(52,211,153,.12);color:var(--good)}.tag.ks{background:rgba(52,211,153,.12);color:var(--good)}.tag.kp{background:rgba(148,163,184,.12);color:var(--dim)}
+.cmd-card{content-visibility:auto;contain-intrinsic-size:auto 200px}
+.cmd-card .sx{display:flex;align-items:center;gap:8px;margin:8px 0 0;font-size:12.5px;color:var(--dim)}.cmd-card .sx span{font:600 10.5px/1 var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--good)}.cmd-card .sx code{font:12.5px var(--f-mono);color:var(--text);overflow-wrap:anywhere}
+
 .tag.sopart{background:rgba(251,191,36,.08);color:var(--warn)}
 .cmd-card p.d{color:var(--muted);font-size:14.5px;line-height:1.55}
 .use{display:flex;align-items:stretch;gap:0;border:1px solid var(--line-soft);border-radius:10px;background:var(--bg-2);overflow:hidden;margin-top:auto}
@@ -839,6 +843,7 @@ html.fx-off .m{animation:none}
       <a href="#docs">Docs</a>
       <a href="#developer">Developer</a>
       <a href="#support">Support</a>
+      <a class="btn ghost" id="navDash" href="/dashboard.html">Dashboard</a>
       <a class="btn" id="navInvite" href="#" target="_blank" rel="noopener" hidden>Invite Homura</a>
     </nav>
   </div>
@@ -916,7 +921,7 @@ html.fx-off .m{animation:none}
         </div>
         <div class="card tile"><p class="label">Servers</p><p class="v" id="tServers">--</p><p class="s">Communities protected</p></div>
         <div class="card tile"><p class="label">Users</p><p class="v" id="tUsers">--</p><p class="s">Members looked after</p></div>
-        <div class="card tile"><p class="label">Commands</p><p class="v" id="tCmds">--</p><p class="s">Prefix and slash</p></div>
+        <div class="card tile"><p class="label">Commands</p><p class="v" id="tCmds">--</p><p class="s" id="tCmdsSub">Prefix and slash</p></div>
         <div class="card tile"><p class="label">Shards</p><p class="v" id="tShards">--</p><p class="s">Parallel connections</p><div class="shd" id="shd" hidden></div></div>
         <div class="card tile wide" id="svcTile" hidden><p class="label">Services</p><div class="svc" id="svc"></div></div>
       </div>
@@ -978,7 +983,7 @@ html.fx-off .m{animation:none}
       <div>
         <p class="eyebrow">Command list</p>
         <h2>Every command, explained</h2>
-        <p class="lede">Search by name or by what you want to do, like “mute”, “welcome” or “raid”. Aliases are the short names that do the same thing. Most commands also work as slash commands.</p>
+        <p class="lede">Search by name or by what you want to do, like “mute”, “welcome” or “raid”. Every command in Homura is listed here, nothing is hidden. The green <b>Slash + prefix</b> tag means you can also run it by typing <code class="mono">/</code>. <b>Prefix only</b> commands are typed with your prefix.</p>
       </div>
     </header>
     <div class="tools">
@@ -992,7 +997,7 @@ html.fx-off .m{animation:none}
     <p class="count-line" id="countLine"></p>
     <div class="cgrid" id="cgrid"></div>
     <button class="more" id="moreBtn" type="button" hidden>Show more</button>
-    <p class="fine" style="margin-top:22px">Tags: <span class="tag so">Server owner</span> only the server owner or an extra owner can run it. <span class="tag prem">Premium</span> needs premium. <span class="tag slash">Slash only</span> has no prefix version.</p>
+    <p class="fine" style="margin-top:22px">Tags: <span class="tag so">Server owner</span> only the server owner or an extra owner can run it. <span class="tag prem">Premium</span> needs premium. <span class="tag slash">Slash only</span> has no prefix version. <span class="tag kb">Slash + prefix</span> works both ways. <span class="tag kp">Prefix only</span> has no slash version yet.</p>
   </div>
 </section>
 
@@ -1156,7 +1161,7 @@ html.fx-off .m{animation:none}
 
         <section id="d-prefix">
           <h3>Prefix and slash</h3>
-          <p>You can run most commands two ways. Type the prefix before the command, like <code class="cmd">ping</code>, or type <code class="slash">/</code> and pick the command from the Discord menu. Both do the same thing.</p>
+          <p>Many commands run two ways. Type the prefix before the command, like <code class="cmd">ping</code>, or type <code class="slash">/</code> and pick the command from the Discord menu. Both do the same thing. In the command list, the green <b>Slash + prefix</b> tag shows which ones have a slash version, and <b>Prefix only</b> ones are typed with your prefix.</p>
           <p>The default prefix is <code>.</code> You can change it per server with <code class="cmd">setprefix</code>, for example <code class="cmd">setprefix !</code>, and go back with <code class="cmd">resetprefix</code>. Forgot it? Run <code class="cmd">prefix</code>. Type your own prefix in the box on the command list and every example on this page updates.</p>
           <p>Homura has no built-in shortcuts. Want <code class="cmd">antinuke</code> to be just <code class="cmd">an</code>? Make it yourself in <a href="#d-alias">Custom aliases</a>. Two commands are slash only: <code class="slash">/security-panel</code> and <code class="slash">/extra-owner</code>.</p>
         </section>
@@ -1362,6 +1367,7 @@ html.fx-off .m{animation:none}
       <a href="#partners">Partners</a>
       <a href="#docs">Docs</a>
       <a href="#developer">Developer</a>
+      <a href="/dashboard.html">Dashboard</a>
       <a href="https://discord.gg/YeVRt4JtH3" target="_blank" rel="noopener">Support server</a>
       <a href="/privacy.html">Privacy Policy</a>
       <a href="/terms.html">Terms of Service</a>
@@ -1401,206 +1407,226 @@ const pad=n=>String(n).padStart(2,"0");
 /* ===== Command data =====
    Each entry: [name, aliases, what it does, example, subcommands ("name|what it does|so"), tags] */
 const CATS=[
- {id:"mod",name:"Moderation",icon:"ban",blurb:"Remove trouble-makers, quiet noisy channels, track warnings and clean up messages. Everything a moderator does day to day.",eg:["ban","mute","warn","clear"]},
- {id:"sec",name:"Security",icon:"shield",blurb:"Stops raids, nukes and spam before they spread. Antinuke, antiraid, automod, LinkScan, honeypot and backups work together.",eg:["antinuke","antiraid","automod","backup"]},
- {id:"setup",name:"Server setup",icon:"sliders",blurb:"Welcome messages, roles, tickets, sticky messages and more. Set your server up once and let Homura run it.",eg:["welcome","ticket","autorole","sticky"]},
- {id:"engage",name:"Levels, invites and giveaways",icon:"star",blurb:"Keep members active with XP levels, invite tracking, leaderboards and giveaways.",eg:["levels","leaderboard","invites","giveaway"]},
- {id:"music",name:"Music",icon:"note",blurb:"Play music in voice channels with queues, playlists and your Last.fm or Spotify account.",eg:["play","queue","playlist","lyrics"]},
- {id:"util",name:"Utility",icon:"grid",blurb:"Server and user info, avatars, polls, AFK, weather and quick lists of roles, bans and more.",eg:["serverinfo","avatar","poll","list"]}
+ {"id":"mod","name":"Moderation","icon":"ban","blurb":"Remove trouble-makers, quiet noisy channels, track warnings and clean up messages. Everything a moderator does day to day.","eg":["ban","mute","warn","clear"]},
+ {"id":"sec","name":"Security","icon":"shield","blurb":"Stops raids, nukes and spam before they spread. Antinuke, antiraid, automod, LinkScan, honeypot and backups work together.","eg":["antinuke","antiraid","automod","backup"]},
+ {"id":"setup","name":"Server setup","icon":"sliders","blurb":"Welcome messages, roles, tickets, sticky messages and more. Set your server up once and let Homura run it.","eg":["welcome","ticket","autorole","sticky"]},
+ {"id":"engage","name":"Levels, invites and giveaways","icon":"star","blurb":"Keep members active with XP levels, invite tracking, leaderboards and giveaways.","eg":["levels","leaderboard","invites","giveaway"]},
+ {"id":"music","name":"Music","icon":"note","blurb":"Play music in voice channels with queues, playlists and your Last.fm or Spotify account.","eg":["play","queue","playlist","lyrics"]},
+ {"id":"fun","name":"Fun, AI and community","icon":"smile","blurb":"Chat with Homura’s AI, collect dogs, play games, post confessions and run a Q&A channel for your members.","eg":["chat","dog","confess","qna"]},
+ {"id":"util","name":"Utility","icon":"grid","blurb":"Server and user info, avatars, polls, AFK, weather and quick lists of roles, bans and more.","eg":["serverinfo","avatar","poll","list"]}
 ];
 const RAW={
 mod:[
- ["kick","","Removes a member from the server. They can rejoin later with a new invite.","kick @user [reason]"],
- ["ban","","Bans a member from the server. Use a user ID to ban someone who already left or has not joined yet. That is what the hackban alias is for.","ban @user [reason]"],
- ["unban","","Lifts a ban so the person can join again.","unban <user ID>"],
- ["unbanall","","Removes every ban on the server in one go. Double check before you run it.","unbanall"],
- ["hardban","","A stronger ban. The user stays banned even if someone unbans them by hand, until you remove it with unhardban.","hardban @user [reason]"],
- ["unhardban","","Removes a hardban.","unhardban <user ID>"],
- ["softban","","Bans and instantly unbans a member. Their recent messages are wiped, but they are free to come back.","softban @user [reason]"],
- ["fakeban","","Pretends to ban someone. Nobody is actually removed, so it is safe for jokes.","fakeban @user"],
- ["mute","","Puts a member in timeout. They cannot chat, react or talk in voice until it ends.","mute @user 10m [reason]"],
- ["unmute","","Ends a timeout early.","unmute @user"],
- ["nick","","Changes a member’s nickname.","nick @user New Name"],
- ["lock","","Stops regular members from sending messages in a channel.","lock [#channel]"],
- ["unlock","","Lets members send messages in the channel again.","unlock [#channel]"],
- ["lockall","","Locks every channel at once. Handy during a raid.","lockall"],
- ["unlockall","","Reopens every channel you locked with lockall.","unlockall"],
- ["hide","","Makes a channel invisible to regular members.","hide [#channel]"],
- ["unhide","","Makes a hidden channel visible again.","unhide [#channel]"],
- ["hideall","","Hides every channel from regular members.","hideall"],
- ["unhideall","","Shows every hidden channel again.","unhideall"],
- ["slowmode","","Sets how many seconds members must wait between messages in a channel.","slowmode 10"],
- ["unslowmode","","Turns slowmode off in the channel.","unslowmode"],
- ["snipe","","Shows the last message that was deleted in this channel. Great for catching people who delete the evidence.","snipe"],
- ["editsnipe","","Shows the original text of the last message that was edited in this channel.","editsnipe"],
- ["clearsnipe","","Wipes the saved snipe and editsnipe messages for this channel.","clearsnipe"],
- ["channel","","Manage channels without opening server settings.","channel create general-chat",["create|Make a new channel","delete|Delete a channel","rename|Rename a channel","clone|Copy a channel with its settings","transfer|Move a channel to another category"]],
- ["warn","","Gives a member a formal warning and saves it to their record.","warn @user [reason]"],
- ["warnings","","Lists all the warnings a member has.","warnings @user"],
- ["unwarn","","Removes a single warning from a member.","unwarn @user"],
- ["clearwarns","","Removes all warnings from a member.","clearwarns @user"],
- ["modlogs","","Shows every moderation action taken against a member, like warns, mutes and bans.","modlogs @user"],
- ["case","","Opens one moderation case by its number so you can see who did it and why.","case 12"],
- ["warnconfig","","Controls what happens as members collect warnings.","warnconfig threshold 3",["threshold|How many warnings trigger a punishment","punishment|What Homura does at that point, like mute or kick","duration|How long the punishment lasts","expire|How long a warning stays on a member’s record","logchannel|Where warnings are logged"]],
- ["jail","","Sends a member to jail. They lose access to your channels and can only see the jail channel. Add a time to jail them temporarily.","jail @user [10m] [reason]"],
- ["unjail","","Frees a jailed member and gives their access back.","unjail @user"],
- ["jailed","","Lists everyone who is in jail right now.","jailed"],
- ["jailsetup","","Creates the jail role and channel. Run this once before you use jail.","jailsetup"],
- ["jailstatus","","Shows your current jail setup and whether it is working.","jailstatus"],
- ["clear","","Deletes a number of recent messages from the channel.","clear 50"],
- ["clearall","","Bulk deletes recent messages of every kind in the channel.","clearall 100"],
- ["clearuser","","Deletes recent messages sent by one member.","clearuser @user"],
- ["clearbots","","Deletes recent messages sent by bots.","clearbots"],
- ["clearembed","","Deletes recent messages that contain embeds.","clearembed"],
- ["clearmentions","","Deletes recent messages that mention someone.","clearmentions"],
- ["clearreactions","","Removes the reactions from recent messages.","clearreactions"],
- ["clearfiles","","Deletes recent messages that have file attachments.","clearfiles"],
- ["clearimages","","Deletes recent messages that have images.","clearimages"],
- ["clearemoji","","Deletes recent messages that contain emojis.","clearemoji"],
- ["clearcontain","","Deletes recent messages that contain a word or phrase you choose.","clearcontain spoiler"],
- ["quarantine","","Isolates suspicious members so they cannot do anything while you check them.","quarantine add @user",["add|Quarantine a member","release|Let a member out of quarantine","sync|Refresh the quarantine restrictions across your channels"]]
+ ["kick","","Removes a member from the server. They can rejoin later with a new invite.","kick @user [reason]",null,"","b","/kick [member] [reason]"],
+ ["ban","","Bans a member from the server. Use a user ID to ban someone who already left or has not joined yet. That is what the hackban alias is for.","ban @user [reason]",null,"","b","/ban [target] [reason]"],
+ ["unban","","Lifts a ban so the person can join again.","unban <user ID>",null,"","b","/unban [target] [reason]"],
+ ["unbanall","","Removes every ban on the server in one go. Double check before you run it.","unbanall",null,"","p"],
+ ["hardban","","A stronger ban. The user stays banned even if someone unbans them by hand, until you remove it with unhardban.","hardban @user [reason]",null,"","p"],
+ ["unhardban","","Removes a hardban.","unhardban <user ID>",null,"","p"],
+ ["softban","","Bans and instantly unbans a member. Their recent messages are wiped, but they are free to come back.","softban @user [reason]",null,"","b","/softban [member] [reason]"],
+ ["fakeban","","Pretends to ban someone. Nobody is actually removed, so it is safe for jokes.","fakeban @user",null,"","p"],
+ ["mute","","Puts a member in timeout. They cannot chat, react or talk in voice until it ends.","mute @user 10m [reason]",null,"","b","/mute [member] [duration] [reason]"],
+ ["unmute","","Ends a timeout early.","unmute @user",null,"","b","/unmute [member] [reason]"],
+ ["nick","","Changes a member’s nickname.","nick @user New Name",null,"","b","/nick [member] [nickname]"],
+ ["lock","","Stops regular members from sending messages in a channel.","lock [#channel]",null,"","b","/lock [channel] [reason]"],
+ ["unlock","","Lets members send messages in the channel again.","unlock [#channel]",null,"","b","/unlock [channel] [reason]"],
+ ["lockall","","Locks every channel at once. Handy during a raid.","lockall",null,"","p"],
+ ["unlockall","","Reopens every channel you locked with lockall.","unlockall",null,"","p"],
+ ["hide","","Makes a channel invisible to regular members.","hide [#channel]",null,"","b","/hide [channel]"],
+ ["unhide","","Makes a hidden channel visible again.","unhide [#channel]",null,"","b","/unhide [channel]"],
+ ["hideall","","Hides every channel from regular members.","hideall",null,"","p"],
+ ["unhideall","","Shows every hidden channel again.","unhideall",null,"","p"],
+ ["slowmode","","Sets how many seconds members must wait between messages in a channel.","slowmode 10",null,"","b","/slowmode [delay] [channel]"],
+ ["unslowmode","","Turns slowmode off in the channel.","unslowmode",null,"","b","/unslowmode [channel]"],
+ ["snipe","","Shows the last message that was deleted in this channel. Great for catching people who delete the evidence.","snipe",null,"","b","/snipe"],
+ ["editsnipe","","Shows the original text of the last message that was edited in this channel.","editsnipe",null,"","p"],
+ ["clearsnipe","","Wipes the saved snipe and editsnipe messages for this channel.","clearsnipe",null,"","p"],
+ ["channel","","Manage channels without opening server settings.","channel create general-chat",["create|Make a new channel","delete|Delete a channel","rename|Rename a channel","clone|Copy a channel with its settings","transfer|Move a channel to another category"],"","p"],
+ ["warn","","Gives a member a formal warning and saves it to their record.","warn @user [reason]",null,"","b","/warn <member> [reason]"],
+ ["warnings","","Lists all the warnings a member has.","warnings @user",null,"","b","/warnings [user]"],
+ ["unwarn","","Removes a single warning from a member.","unwarn @user",null,"","b","/unwarn <case> [reason]"],
+ ["clearwarns","","Removes all warnings from a member.","clearwarns @user",null,"","b","/clearwarns <user>"],
+ ["modlogs","","Shows every moderation action taken against a member, like warns, mutes and bans.","modlogs @user",null,"","b","/modlogs [user]"],
+ ["case","","Opens one moderation case by its number so you can see who did it and why.","case 12",null,"","p"],
+ ["warnconfig","","Controls what happens as members collect warnings.","warnconfig threshold 3",["threshold|How many warnings trigger a punishment","punishment|What Homura does at that point, like mute or kick","duration|How long the punishment lasts","expire|How long a warning stays on a member’s record","logchannel|Where warnings are logged"],"","p"],
+ ["jail","","Sends a member to jail. They lose access to your channels and can only see the jail channel. Add a time to jail them temporarily.","jail @user [10m] [reason]",null,"","b","/jail <member> [duration] [reason]"],
+ ["unjail","","Frees a jailed member and gives their access back.","unjail @user",null,"","b","/unjail <member> [reason]"],
+ ["jailed","","Lists everyone who is in jail right now.","jailed",null,"","b","/jailed"],
+ ["jailsetup","","Creates the jail role and channel. Run this once before you use jail.","jailsetup",null,"","p"],
+ ["jailstatus","","Shows your current jail setup and whether it is working.","jailstatus",null,"","p"],
+ ["clear","","Deletes a number of recent messages from the channel.","clear 50",null,"","b","/clear [target] [amount]"],
+ ["clearall","","Bulk deletes recent messages of every kind in the channel.","clearall 100",null,"","p"],
+ ["clearuser","","Deletes recent messages sent by one member.","clearuser @user",null,"","p"],
+ ["clearbots","","Deletes recent messages sent by bots.","clearbots",null,"","p"],
+ ["clearembed","","Deletes recent messages that contain embeds.","clearembed",null,"","p"],
+ ["clearmentions","","Deletes recent messages that mention someone.","clearmentions",null,"","p"],
+ ["clearreactions","","Removes the reactions from recent messages.","clearreactions",null,"","p"],
+ ["clearfiles","","Deletes recent messages that have file attachments.","clearfiles",null,"","p"],
+ ["clearimages","","Deletes recent messages that have images.","clearimages",null,"","p"],
+ ["clearemoji","","Deletes recent messages that contain emojis.","clearemoji",null,"","p"],
+ ["clearcontain","","Deletes recent messages that contain a word or phrase you choose.","clearcontain spoiler",null,"","p"],
+ ["quarantine","","Isolates suspicious members so they cannot do anything while you check them.","quarantine add @user",["add|Quarantine a member","release|Let a member out of quarantine","sync|Refresh the quarantine restrictions across your channels"],"","p"]
 ],
 sec:[
- ["antinuke","","Protects your server from a “nuke”, where someone with permissions quickly bans members or deletes channels and roles. Homura spots it and punishes the person doing it.","antinuke setup",["help|Overview of antinuke commands","modules|See every protection module","panel|Open the control panel","setup|Turn antinuke on with recommended settings","enable|Turn a module on","disable|Turn a module off","status|See what is on and off","filters|Fine tune the limits of each module","wizard|Step by step guided setup","logchannel|Choose where alerts are sent","punishment|Choose what happens to offenders"],"so"],
- ["whitelist","","Adds trusted people that Homura’s security should ignore, like your head admins or trusted bots.","whitelist @user",null,"so"],
- ["extraowner","","Gives someone owner level access to Homura’s security commands without making them the server owner. Choose carefully.","extraowner add @user",["add|Make someone an extra owner","remove|Take it away","list|See all extra owners"],"so"],
- ["antiraid","","Defends against raids, when many accounts join and spam at once. It can lock your server automatically. Premium only.","antiraid panel",["panel|Open the control panel","help|Overview of antiraid commands","lockdown|Lock the server","raidmode|Turn on stricter rules for new joins","panic|Emergency mode. Locks everything right now","whitelist list|See who is whitelisted","setup|First time setup|so","enable|Turn antiraid on|so","disable|Turn antiraid off|so","module|Switch a module on or off|so","set|Change a setting|so","action|Choose what happens to raiders|so","autolock|Lock automatically when a raid is detected|so","logs|Choose where logs are sent|so","extapps|Control external apps|so","restore|Restore your server after a raid|so","unlock|End a lockdown|so","unpanic|End panic mode|so","whitelist add|Add someone to the whitelist|so","whitelist remove|Remove someone from the whitelist|so","extraowner add|Add an extra owner|so","extraowner remove|Remove an extra owner|so"],"sopart,prem"],
- ["j2l","","Join to leave protection. Catches accounts that join and leave right away, a common raid and spam trick.","j2l"],
- ["honeypot","","Sets a trap channel. Real members never post in it, so anyone who does, usually a spam bot, gets punished automatically.","honeypot setup",["setup|Create the trap channel","whitelist|Exempt a user or role","enable|Turn it on","disable|Turn it off","channel|Change the trap channel","logchannel|Choose where catches are logged","action|Choose the punishment","settings|See current settings","reset|Remove all honeypot settings"]],
- ["automod","","Automatically removes messages that break your rules, like spam, invite links, bad words and mass mentions, then punishes repeat offenders. It also creates Discord’s own AutoMod rules for you.","automod enable",["help|Overview of automod","enable|Turn automod on","disable|Turn automod off","manage|Choose which rules are active","settings|See your settings","punishments|Choose what happens when someone breaks a rule","rules|List every rule automod can enforce","native|Use Discord’s built in AutoMod","reset|Go back to default settings","logging|Choose where actions are logged","wlrole|Exempt a role","wluser|Exempt a user","wlchannel|Exempt a channel","whitelist show|See everything that is exempt","whitelist role|Exempt a role","whitelist user|Exempt a user","whitelist channel|Exempt a channel","whitelist reset|Clear the exemptions","blacklist add|Block a word or link","blacklist remove|Unblock a word or link","blacklist list|See blocked words and links"]],
- ["backup","","Saves a copy of your server layout, like roles, channels and settings, so you can rebuild it after a disaster.","backup create",["create|Make a new backup","info|See the details of a backup","export|Export a backup","delete|Delete a backup","restore|Rebuild your server from a backup","access|Control who can use backups"],"so,prem"],
- ["linkscan","","Automatically checks links, images and GIFs that members send. If one is a phishing or malware link, Homura deletes it, times the sender out for 5 minutes and shows a short warning. Logs go to a private staff channel.","linkscan setup",["setup|One time setup, creates a private log channel","<link>|Scan one link by hand","status|See if it is on and how many links it has checked"],"prem"],
- ["/security-panel","","Opens a panel with Homura’s security status and buttons to change it.","/security-panel",null,"slash"],
- ["/extra-owner","","Slash version of extraowner. Add, remove or list extra owners.","/extra-owner add @user",["add|Make someone an extra owner","remove|Take it away","list|See all extra owners"],"slash,so"],
- ["verify","","Makes new members prove they are real before they can see your server.","verify post",["post|Send the verify message to a channel","force|Verify a member yourself","unverify|Take away someone’s verified status"]],
- ["log","","Records what happens in your server, like joins, edits, deletes and role changes, into log channels.","log setup",["setup|Quick setup of your log channels","set|Choose a channel for one type of log","enable|Turn a log type on","disable|Turn a log type off","types|See every log type","config|See your current setup","reset|Clear all log settings"]]
+ ["antinuke","","Protects your server from a “nuke”, where someone with permissions quickly bans members or deletes channels and roles. Homura spots it and punishes the person doing it.","antinuke setup",["help|Overview of antinuke commands","modules|See every protection module","panel|Open the control panel","setup|Turn antinuke on with recommended settings","enable|Turn a module on","disable|Turn a module off","status|See what is on and off","filters|Fine tune the limits of each module","wizard|Step by step guided setup","logchannel|Choose where alerts are sent","punishment|Choose what happens to offenders"],"so","b","/antinuke open"],
+ ["whitelist","","Adds trusted people that Homura’s security should ignore, like your head admins or trusted bots.","whitelist @user",null,"so","b","/whitelist"],
+ ["extraowner","","Gives someone owner level access to Homura’s security commands without making them the server owner. Choose carefully.","extraowner add @user",["add|Make someone an extra owner","remove|Take it away","list|See all extra owners"],"so","b","/extraowner [option] [user]"],
+ ["antiraid","","Defends against raids, when many accounts join and spam at once. It can lock your server automatically. Premium only.","antiraid panel",["panel|Open the control panel","help|Overview of antiraid commands","lockdown|Lock the server","raidmode|Turn on stricter rules for new joins","panic|Emergency mode. Locks everything right now","whitelist list|See who is whitelisted|pf","setup|First time setup|so","enable|Turn antiraid on|so","disable|Turn antiraid off|so","module|Switch a module on or off|so","set|Change a setting|so","action|Choose what happens to raiders|so","autolock|Lock automatically when a raid is detected|so","logs|Choose where logs are sent|so,pf","extapps|Control external apps|so","restore|Restore your server after a raid|so","unlock|End a lockdown|so","unpanic|End panic mode|so","whitelist add|Add someone to the whitelist|so,pf","whitelist remove|Remove someone from the whitelist|so,pf","extraowner add|Add an extra owner|so,pf","extraowner remove|Remove an extra owner|so,pf"],"sopart,prem","b","/antiraid"],
+ ["j2l","","Join to leave protection. Catches accounts that join and leave right away, a common raid and spam trick.","j2l",null,"","p"],
+ ["honeypot","","Sets a trap channel. Real members never post in it, so anyone who does, usually a spam bot, gets punished automatically.","honeypot setup",["setup|Create the trap channel","whitelist|Exempt a user or role","enable|Turn it on","disable|Turn it off","channel|Change the trap channel","logchannel|Choose where catches are logged","action|Choose the punishment","settings|See current settings","reset|Remove all honeypot settings"],"","p"],
+ ["automod","","Automatically removes messages that break your rules, like spam, invite links, bad words and mass mentions, then punishes repeat offenders. It also creates Discord’s own AutoMod rules for you.","automod enable",["help|Overview of automod","enable|Turn automod on","disable|Turn automod off","manage|Choose which rules are active","settings|See your settings","punishments|Choose what happens when someone breaks a rule","rules|List every rule automod can enforce","native|Use Discord’s built in AutoMod","reset|Go back to default settings","logging|Choose where actions are logged","wlrole|Exempt a role","wluser|Exempt a user","wlchannel|Exempt a channel","whitelist show|See everything that is exempt","whitelist role|Exempt a role","whitelist user|Exempt a user","whitelist channel|Exempt a channel","whitelist reset|Clear the exemptions","blacklist add|Block a word or link","blacklist remove|Unblock a word or link","blacklist list|See blocked words and links"],"","b","/automod panel"],
+ ["backup","","Saves a copy of your server layout, like roles, channels and settings, so you can rebuild it after a disaster.","backup create",["create|Make a new backup","info|See the details of a backup","export|Export a backup","delete|Delete a backup","restore|Rebuild your server from a backup","access|Control who can use backups"],"so,prem","b","/backup help"],
+ ["linkscan","","Automatically checks links, images and GIFs that members send. If one is a phishing or malware link, Homura deletes it, times the sender out for 5 minutes and shows a short warning. Logs go to a private staff channel.","linkscan setup",["setup|One time setup, creates a private log channel","<link>|Scan one link by hand","status|See if it is on and how many links it has checked"],"prem","b","/linkscan scan"],
+ ["/security-panel","","Opens a panel with Homura’s security status and buttons to change it.","/security-panel",null,"slash","s","/security-panel"],
+ ["/extra-owner","","Slash version of extraowner. Add, remove or list extra owners.","/extra-owner add @user",["add|Make someone an extra owner","remove|Take it away","list|See all extra owners"],"slash,so","s","/extra-owner add @user"],
+ ["verify","","Makes new members prove they are real before they can see your server.","verify post",["post|Send the verify message to a channel","force|Verify a member yourself","unverify|Take away someone’s verified status"],"","b","/verify panel"],
+ ["logging","","Records what happens in your server, like joins, edits, deletes and role changes, into log channels.","log setup",["setup|Quick setup of your log channels","set|Choose a channel for one type of log","enable|Turn a log type on","disable|Turn a log type off","types|See every log type","config|See your current setup","reset|Clear all log settings"],"","p"],
+ ["autobackup","abackup","A weekly reminder to back up your server. Homura asks you in DMs or in a channel you choose.","autobackup",["on|Turn the backup reminder on","off|Turn the backup reminder off","days|How many days between questions (1-30)","channel|Ask in a channel instead of DMs (leave empty to go back to DMs)","dm|Choose if the bot DMs you about this server's backups","now|Ask the backup question right now"],"","b","/autobackup status"]
 ],
 setup:[
- ["alias","","Give any command your own short name for this server. Homura ships with no shortcuts, so you choose them. One alias per command.","alias add an antinuke",["add|Create a shortcut (alias first, command second)|so","remove|Delete a shortcut","list|See every shortcut in this server","reset|Delete all shortcuts|so"],"so"],
- ["affiliate","aff","Partnership tickets. Partners save their ad inside a private ticket, and staff post it after claiming the ticket.","affiliate create <your ad>",["create|Save your ad and get a short code","setup|One-shot setup for roles, channels and panel|so","panel|Edit the panel, buttons and messages|so","send|Post the panel again|so","leaderboard|Who closed the most partnerships","resetlb|Reset the leaderboard|so"]],
- ["ad","","Staff only, and only the member who claimed the ticket. Posts or deletes a partner’s saved ad.","ad post K7F2 2",["post|Post the saved ad up to 10 times","remove|Delete the ad and every post of it"]],
- ["welcome","","Sends a message when someone joins your server. Customize it with variables, like the member’s name.","welcome",["test|Preview your welcome message","variables|See the variables you can use","reset|Go back to the default"]],
- ["farewell","","Sends a goodbye message when someone leaves. You can use plain text or an embed, with colors and images.","farewell setup",["setup|Guided setup","channel|Choose where it posts","type|Choose plain text or embed","content|Set the text above the embed","title|Set the embed title","description|Set the embed description","message|Set the whole message","color|Set the embed color","thumbnail|Add a small image","image|Add a large image","footerimage|Add an image in the footer","deleteafter|Delete the message after some seconds","test|Preview it","config|See your current setup","variables|See the variables you can use","disable|Turn it off"]],
- ["joindm","","Sends a private message to every new member when they join.","joindm setup",["setup|Write and turn on the join message"]],
- ["autorole","","Gives roles to new members automatically. You can set different roles for humans and bots.","autorole humans add @Member",["humans add|Give this role to every new human","humans remove|Stop giving it","humans list|See the human roles","bots add|Give this role to every new bot","bots remove|Stop giving it","bots list|See the bot roles"]],
- ["role","","Give, take and manage roles.","role add @user @Role",["add|Give a role to a member","remove|Take a role from a member","create|Make a new role","delete|Delete a role","rename|Rename a role","colour|Change a role’s color","all|Give a role to everyone","humans|Give a role to all humans","bots|Give a role to all bots"]],
- ["rrole","","Shortcut to remove a role from a member.","rrole @user @Role"],
- ["rrolehumans","","Removes a role from every human in the server.","rrolehumans @Role"],
- ["rrolebots","","Removes a role from every bot in the server.","rrolebots @Role"],
- ["rroleall","","Removes a role from everyone in the server.","rroleall @Role"],
- ["reactionrole","","Lets members pick a role by clicking a reaction on a message.","reactionrole add",["add|Link a reaction to a role","remove|Remove one link","list|See all reaction roles","clear|Remove all reaction roles from a message"]],
- ["autoresponder","","Makes Homura reply automatically when someone says a certain word or phrase.","autoresponder add",["add|Reply when a message is exactly the trigger","addcontains|Reply when a message contains the trigger","addstart|Reply when a message starts with the trigger","remove|Delete a trigger","list|See all triggers","clear|Delete all triggers","settings|Change how responders behave"]],
- ["autoreact","","Automatically reacts with an emoji when someone says a trigger word.","autoreact"],
- ["sticky","","Keeps a message at the bottom of a channel. Whenever people chat, Homura reposts it so it stays visible. Great for rules.","sticky Please read the rules!"],
- ["unsticky","","Stops the sticky message in this channel.","unsticky"],
- ["stickynow","","Reposts the sticky right now instead of waiting.","stickynow"],
- ["stickyedit","","Changes the text of an existing sticky.","stickyedit New text"],
- ["stickylist","","Lists every sticky in the server.","stickylist"],
- ["stickyinfo","","Shows the details of this channel’s sticky.","stickyinfo"],
- ["stickyset","","Adjusts the settings of a sticky.","stickyset"],
- ["stickydelete","","Deletes a sticky and its settings.","stickydelete"],
- ["stickyinterval","","Sets how often the sticky reposts.","stickyinterval 10"],
- ["stickycolor","","Changes the color of the sticky embed.","stickycolor #8b5cf6"],
- ["stickyimage","","Adds a large image to the sticky.","stickyimage <image link>"],
- ["stickybanner","","Adds a banner image to the sticky.","stickybanner <image link>"],
- ["stickypause","","Temporarily stops the sticky from reposting.","stickypause"],
- ["stickyresume","","Starts reposting again after a pause.","stickyresume"],
- ["stickypreview","","Shows how the sticky will look before it goes live.","stickypreview"],
- ["stickyreset","","Resets the sticky’s look and settings to default.","stickyreset"],
- ["stickyclear","","Clears sticky messages from the channel.","stickyclear"],
- ["stickyhelp","","Shows help for all the sticky commands.","stickyhelp"],
- ["embed","","Builds a custom embed, which is a styled message box, step by step.","embed create",["create|Start building an embed"]],
- ["j2csetup","","Sets up join to create voice channels. Members join one channel and get their own temporary voice room.","j2csetup"],
- ["prefix","","Shows the current prefix for this server.","prefix"],
- ["setprefix","","Changes the prefix for this server.","setprefix !"],
- ["resetprefix","","Goes back to the default prefix, which is a dot.","resetprefix"],
- ["ignore","","Makes Homura ignore commands in a channel.","ignore #channel"],
- ["unignore","","Makes Homura listen in that channel again.","unignore #channel"],
- ["ignorelist","","Shows everything Homura is ignoring.","ignorelist"],
- ["ticket","","A support ticket system. Members click a button and get a private channel with your staff.","ticket setup",["setup|Guided setup","menu|Customize the ticket menu","card|Customize the ticket card members see","dock|Customize the ticket dock","studio|Design your ticket panels","extras|Extra ticket options","panels|See your ticket panels","post|Send a panel to a channel","discard|Close a ticket without saving it","archive|Save a copy of the ticket chat","include|Add someone to a ticket","exclude|Remove someone from a ticket","end|Close the ticket"]],
- ["vanityrole","","Gives a role to members who show your server’s vanity link in their status.","vanityrole panel",["panel|Open the settings panel","set|Choose the role and link","remove|Turn it off","status|See how it is set up","sync|Check everyone again right now"]]
+ ["alias","","Give any command your own short name for this server. Homura ships with no shortcuts, so you choose them. One alias per command.","alias add an antinuke",["add|Create a shortcut (alias first, command second)|so","remove|Delete a shortcut","list|See every shortcut in this server","reset|Delete all shortcuts|so"],"so","b","/alias panel"],
+ ["affiliate","aff","Partnership tickets. Partners save their ad inside a private ticket, and staff post it after claiming the ticket.","affiliate create <your ad>",["create|Save your ad and get a short code","setup|One-shot setup for roles, channels and panel|so","panel|Edit the panel, buttons and messages|so","send|Post the panel again|so","leaderboard|Who closed the most partnerships","resetlb|Reset the leaderboard|so"],"","p"],
+ ["ad","","Staff only, and only the member who claimed the ticket. Posts or deletes a partner’s saved ad.","ad post K7F2 2",["post|Post the saved ad up to 10 times","remove|Delete the ad and every post of it"],"","p"],
+ ["welcome","","Sends a message when someone joins your server. Customize it with variables, like the member’s name.","welcome",["test|Preview your welcome message","variables|See the variables you can use","reset|Go back to the default"],"","b","/welcome panel"],
+ ["farewell","","Sends a goodbye message when someone leaves. You can use plain text or an embed, with colors and images.","farewell setup",["setup|Guided setup","channel|Choose where it posts","type|Choose plain text or embed","content|Set the text above the embed","title|Set the embed title","description|Set the embed description","message|Set the whole message","color|Set the embed color","thumbnail|Add a small image","image|Add a large image","footerimage|Add an image in the footer","deleteafter|Delete the message after some seconds","test|Preview it","config|See your current setup","variables|See the variables you can use","disable|Turn it off"],"","b","/farewell"],
+ ["joindm","","Sends a private message to every new member when they join.","joindm setup",["setup|Write and turn on the join message"],"","p"],
+ ["autorole","","Gives roles to new members automatically. You can set different roles for humans and bots.","autorole humans add @Member",["humans add|Give this role to every new human","humans remove|Stop giving it","humans list|See the human roles","bots add|Give this role to every new bot","bots remove|Stop giving it","bots list|See the bot roles"],"","b","/autorole"],
+ ["role","","Give, take and manage roles.","role add @user @Role",["add|Give a role to a member","remove|Take a role from a member","create|Make a new role","delete|Delete a role","rename|Rename a role","colour|Change a role’s color","all|Give a role to everyone","humans|Give a role to all humans","bots|Give a role to all bots"],"","b","/role toggle"],
+ ["rrole","","Shortcut to remove a role from a member.","rrole @user @Role",null,"","p"],
+ ["rrolehumans","","Removes a role from every human in the server.","rrolehumans @Role",null,"","p"],
+ ["rrolebots","","Removes a role from every bot in the server.","rrolebots @Role",null,"","p"],
+ ["rroleall","","Removes a role from everyone in the server.","rroleall @Role",null,"","p"],
+ ["reactionrole","","Lets members pick a role by clicking a reaction on a message.","reactionrole add",["add|Link a reaction to a role","remove|Remove one link","list|See all reaction roles","clear|Remove all reaction roles from a message"],"","p"],
+ ["autoresponder","","Makes Homura reply automatically when someone says a certain word or phrase.","autoresponder add",["add|Reply when a message is exactly the trigger","addcontains|Reply when a message contains the trigger","addstart|Reply when a message starts with the trigger","remove|Delete a trigger","list|See all triggers","clear|Delete all triggers","settings|Change how responders behave"],"","p"],
+ ["autoreact","","Automatically reacts with an emoji when someone says a trigger word.","autoreact",null,"","p"],
+ ["sticky","","Keeps a message at the bottom of a channel. Whenever people chat, Homura reposts it so it stays visible. Great for rules.","sticky Please read the rules!",null,"","p"],
+ ["unsticky","","Stops the sticky message in this channel.","unsticky",null,"","p"],
+ ["stickynow","","Reposts the sticky right now instead of waiting.","stickynow",null,"","p"],
+ ["stickyedit","","Changes the text of an existing sticky.","stickyedit New text",null,"","p"],
+ ["stickylist","","Lists every sticky in the server.","stickylist",null,"","p"],
+ ["stickyinfo","","Shows the details of this channel’s sticky.","stickyinfo",null,"","p"],
+ ["stickyset","","Adjusts the settings of a sticky.","stickyset",null,"","p"],
+ ["stickydelete","","Deletes a sticky and its settings.","stickydelete",null,"","p"],
+ ["stickyinterval","","Sets how often the sticky reposts.","stickyinterval 10",null,"","p"],
+ ["stickycolor","","Changes the color of the sticky embed.","stickycolor #8b5cf6",null,"","p"],
+ ["stickyimage","","Adds a large image to the sticky.","stickyimage <image link>",null,"","p"],
+ ["stickybanner","","Adds a banner image to the sticky.","stickybanner <image link>",null,"","p"],
+ ["stickypause","","Temporarily stops the sticky from reposting.","stickypause",null,"","p"],
+ ["stickyresume","","Starts reposting again after a pause.","stickyresume",null,"","p"],
+ ["stickypreview","","Shows how the sticky will look before it goes live.","stickypreview",null,"","p"],
+ ["stickyreset","","Resets the sticky’s look and settings to default.","stickyreset",null,"","p"],
+ ["stickyclear","","Clears sticky messages from the channel.","stickyclear",null,"","p"],
+ ["stickyhelp","","Shows help for all the sticky commands.","stickyhelp",null,"","p"],
+ ["embed","","Builds a custom embed, which is a styled message box, step by step.","embed create",["create|Start building an embed"],"","b","/embed create"],
+ ["j2csetup","","Sets up join to create voice channels. Members join one channel and get their own temporary voice room.","j2csetup",null,"","p"],
+ ["prefix","","Shows the current prefix for this server.","prefix",null,"","p"],
+ ["setprefix","","Changes the prefix for this server.","setprefix !",null,"","p"],
+ ["resetprefix","","Goes back to the default prefix, which is a dot.","resetprefix",null,"","p"],
+ ["ignore","","Makes Homura ignore commands in a channel.","ignore #channel",null,"","p"],
+ ["unignore","","Makes Homura listen in that channel again.","unignore #channel",null,"","p"],
+ ["ignorelist","","Shows everything Homura is ignoring.","ignorelist",null,"","p"],
+ ["ticket","","A support ticket system. Members click a button and get a private channel with your staff.","ticket setup",["setup|Guided setup","menu|Customize the ticket menu","card|Customize the ticket card members see","dock|Customize the ticket dock","studio|Design your ticket panels","extras|Extra ticket options","panels|See your ticket panels","post|Send a panel to a channel","discard|Close a ticket without saving it","archive|Save a copy of the ticket chat","include|Add someone to a ticket","exclude|Remove someone from a ticket","end|Close the ticket"],"","b","/ticket help"],
+ ["vanityrole","","Gives a role to members who show your server’s vanity link in their status.","vanityrole panel",["panel|Open the settings panel","set|Choose the role and link","remove|Turn it off","status|See how it is set up","sync|Check everyone again right now"],"","p"]
 ],
 engage:[
- ["leaderboard","","Shows the top members of your server.","leaderboard"],
- ["levels","","Shows your level and XP. Server owners can also edit levels.","levels",["set|Set a member’s level|so","add xp|Give a member XP|so","add level|Give a member levels|so","reset|Reset levels|so"],"sopart"],
- ["messages","","Shows how many messages you or another member have sent.","messages @user"],
- ["addmessages","","Adds to a member’s message count.","addmessages @user 100"],
- ["removemessages","","Takes away from a member’s message count.","removemessages @user 100"],
- ["resetmessages","","Sets a member’s message count back to zero.","resetmessages @user"],
- ["invites","","Shows how many people someone has invited to the server.","invites @user"],
- ["tracker","","Invite tracker. Shows who invited members and which invite they used.","tracker"],
- ["blacklistchannel","","Stops XP and message counting in a channel.","blacklistchannel #channel"],
- ["unblacklistchannel","","Starts counting again in a channel.","unblacklistchannel #channel"],
- ["blacklistedchannels","","Lists the channels where counting is turned off.","blacklistedchannels"],
- ["giveaway","","Run giveaways with buttons. Members enter with one click and Homura picks the winners when time is up.","giveaway gpanel",["gpanel|Open the giveaway panel (alias gsetup)","gstart|Start a giveaway","gend|End a giveaway early","greroll|Pick a new winner","glist|See running giveaways","gdelete|Delete a giveaway"]]
+ ["leaderboard","","Shows the top members of your server.","leaderboard",null,"","b","/leaderboard [page]"],
+ ["levels","","Shows your level and XP. Server owners can also edit levels.","levels",["set|Set a member’s level|so","add xp|Give a member XP|so","add level|Give a member levels|so","reset|Reset levels|so"],"sopart","p"],
+ ["messages","","Shows how many messages you or another member have sent.","messages @user",null,"","p"],
+ ["addmessages","","Adds to a member’s message count.","addmessages @user 100",null,"","p"],
+ ["removemessages","","Takes away from a member’s message count.","removemessages @user 100",null,"","p"],
+ ["resetmessages","","Sets a member’s message count back to zero.","resetmessages @user",null,"","p"],
+ ["invites","","Shows how many people someone has invited to the server.","invites @user",null,"","p"],
+ ["tracker","","Invite tracker. Shows who invited members and which invite they used.","tracker",null,"","p"],
+ ["blacklistchannel","","Stops XP and message counting in a channel.","blacklistchannel #channel",null,"","p"],
+ ["unblacklistchannel","","Starts counting again in a channel.","unblacklistchannel #channel",null,"","p"],
+ ["blacklistedchannels","","Lists the channels where counting is turned off.","blacklistedchannels",null,"","p"],
+ ["giveaway","","Run giveaways with buttons. Members enter with one click and Homura picks the winners when time is up.","giveaway gpanel",["gpanel|Open the giveaway panel (alias gsetup)","gstart|Start a giveaway","gend|End a giveaway early","greroll|Pick a new winner","glist|See running giveaways","gdelete|Delete a giveaway"],"","p"]
 ],
 music:[
- ["play","","Plays a song from a name or link. If something is already playing, the song joins the queue.","play lofi hip hop"],
- ["search","","Searches for songs and lets you pick which one to play.","search kapag tayo na"],
- ["nowplaying","","Shows the song that is playing right now.","nowplaying"],
- ["pause","","Pauses the music.","pause"],
- ["resume","","Continues the music after a pause.","resume"],
- ["skip","","Skips to the next song in the queue.","skip"],
- ["previous","","Goes back to the song that played before.","previous"],
- ["stop","","Stops the music.","stop"],
- ["replay","","Plays the current song again from the start.","replay"],
- ["seek","","Jumps to a time in the current song.","seek 1:30"],
- ["queue","","Shows the list of upcoming songs.","queue"],
- ["clearqueue","","Removes every song from the queue.","clearqueue"],
- ["removetrack","","Removes one song from the queue by its number.","removetrack 3"],
- ["shuffle","","Mixes up the order of the queue.","shuffle"],
- ["loop","","Repeats the current song or the whole queue.","loop"],
- ["autoplay","","When the queue ends, Homura keeps playing similar songs.","autoplay"],
- ["volume","","Changes the volume.","volume 80"],
- ["join","","Makes Homura join your voice channel.","join"],
- ["disconnect","","Makes Homura leave the voice channel.","disconnect"],
- ["247","","Keeps Homura in the voice channel all day, even when nothing is playing.","247",null,"prem"],
- ["karaoke","","Applies a karaoke effect that tries to reduce the vocals.","karaoke",null,"prem"],
- ["lyrics","","Shows the lyrics of the current song.","lyrics"],
- ["like","","Saves the current song to your liked songs.","like"],
- ["likes","","Shows your liked songs.","likes"],
- ["profile","","Shows your music profile.","profile"],
- ["musichistory","","Shows the songs you played recently.","musichistory"],
- ["music","","Help for all the music commands.","music"],
- ["playlist","","Save and replay your own playlists.","playlist save My Mix",["save|Save the current queue as a playlist","show|See your playlists","play|Play one of your playlists","add|Add a song to a playlist","delete|Delete a playlist"]],
- ["fm","","Connect your Last.fm account to see and play what you listen to.","fm connect",["now|See what you are listening to now","connect|Link your Last.fm account","disconnect|Unlink it","recent|See your recent tracks","top|See your top artists and tracks","profile|See your Last.fm profile","chart|See your listening chart","play|Play your current track in voice"]],
- ["spotify","","Connect your Spotify account to see and play your music.","spotify connect",["connect|Link your Spotify account","disconnect|Unlink it","recent|See your recent tracks","top|See your top artists and tracks","playlists|See your playlists","play|Play from your Spotify in voice"]]
+ ["play","","Plays a song from a name or link. If something is already playing, the song joins the queue.","play lofi hip hop",null,"","b","/play [query]"],
+ ["search","","Searches for songs and lets you pick which one to play.","search kapag tayo na",null,"","b","/search <query>"],
+ ["nowplaying","","Shows the song that is playing right now.","nowplaying",null,"","b","/nowplaying"],
+ ["pause","","Pauses the music.","pause",null,"","b","/pause"],
+ ["resume","","Continues the music after a pause.","resume",null,"","b","/resume"],
+ ["skip","","Skips to the next song in the queue.","skip",null,"","b","/skip"],
+ ["previous","","Goes back to the song that played before.","previous",null,"","b","/previous"],
+ ["stop","","Stops the music.","stop",null,"","b","/stop"],
+ ["replay","","Plays the current song again from the start.","replay",null,"","b","/replay"],
+ ["seek","","Jumps to a time in the current song.","seek 1:30",null,"","b","/seek <position>"],
+ ["queue","","Shows the list of upcoming songs.","queue",null,"","b","/queue"],
+ ["clearqueue","","Removes every song from the queue.","clearqueue",null,"","b","/clearqueue"],
+ ["removetrack","","Removes one song from the queue by its number.","removetrack 3",null,"","b","/removetrack <position>"],
+ ["shuffle","","Mixes up the order of the queue.","shuffle",null,"","b","/shuffle"],
+ ["loop","","Repeats the current song or the whole queue.","loop",null,"","b","/loop [mode]"],
+ ["autoplay","","When the queue ends, Homura keeps playing similar songs.","autoplay",null,"","b","/autoplay"],
+ ["volume","","Changes the volume.","volume 80",null,"","b","/volume [level]"],
+ ["join","","Makes Homura join your voice channel.","join",null,"","b","/join"],
+ ["disconnect","","Makes Homura leave the voice channel.","disconnect",null,"","b","/disconnect"],
+ ["247","","Keeps Homura in the voice channel all day, even when nothing is playing.","247",null,"prem","p"],
+ ["karaoke","","Applies a karaoke effect that tries to reduce the vocals.","karaoke",null,"prem","b","/karaoke [mode]"],
+ ["lyrics","","Shows the lyrics of the current song.","lyrics",null,"","b","/lyrics [song]"],
+ ["like","","Saves the current song to your liked songs.","like",null,"","b","/like"],
+ ["likes","","Shows your liked songs.","likes",null,"","b","/likes"],
+ ["profile","","Shows your music profile.","profile",null,"","b","/profile [member]"],
+ ["musichistory","","Shows the songs you played recently.","musichistory",null,"","b","/musichistory"],
+ ["music","","Help for all the music commands.","music",null,"","p"],
+ ["playlist","","Save and replay your own playlists.","playlist save My Mix",["save|Save the current queue as a playlist","show|See your playlists","play|Play one of your playlists","add|Add a song to a playlist","delete|Delete a playlist"],"","p"],
+ ["fm","","Connect your Last.fm account to see and play what you listen to.","fm connect",["now|See what you are listening to now","connect|Link your Last.fm account","disconnect|Unlink it","recent|See your recent tracks","top|See your top artists and tracks","profile|See your Last.fm profile","chart|See your listening chart","play|Play your current track in voice"],"","p"],
+ ["spotify","","Connect your Spotify account to see and play your music.","spotify connect",["connect|Link your Spotify account","disconnect|Unlink it","recent|See your recent tracks","top|See your top artists and tracks","playlists|See your playlists","play|Play from your Spotify in voice"],"","p"]
+],
+fun:[
+ ["chat","askai","Ask Homura’s AI anything. It remembers the conversation in the channel until you clear it.","chat What is a raid?",null,"","b","/chat <question>"],
+ ["ai","","See and control the AI chat. Members can check their free questions or clear the conversation. People with Manage Server can turn it on or off and limit it to some channels.","ai usage",["usage|See how many free AI questions you have left today","clear|Make Homura forget your conversation in this channel","on|Turn AI chat on for this server (Manage Server)","off|Turn AI chat off for this server (Manage Server)","allow|Only allow AI chat in the channels you add (Manage Server)","deny|Remove a channel from the allowed list (Manage Server)","reset|Allow AI chat in every channel again (Manage Server)"],"","b","/ai status"],
+ ["dog","","A small pet game. Dogs spawn in your server, you feed, walk and train yours, collect rarer breeds, and trade with friends.","dog",["collection|Your Dogpedia and all your dogs","daily|Claim your daily reward","top|Server dog leaderboard","switch|Choose which dog you take care of","rename|Give your dog a new name","trade|Offer a dog swap to another member","help|How the dog game works","status|Check that dog images work (admins)","setup|Turn the dog game on and pick the spawn channel (admins)","spawn|Drop a stray dog right now (admins)"],"","b","/dog show"],
+ ["emojiguess","","Guess the word from a few emojis. Members compete, and moderators can add their own puzzles.","emojiguess play",["play|Start a round","stop|Stop the current round","leaderboard|Top 10 players in this server","add|Add your own puzzle (moderators)"],"","b","/emojiguess help"],
+ ["rate","","Rates anything from 0 to 100. Totally scientific.","rate pizza",null,"","b","/rate [thing]"],
+ ["hug","","Give someone a hug.","hug @user",null,"","b","/hug [user]"],
+ ["pat","","Give someone a headpat.","pat @user",null,"","b","/pat [user]"],
+ ["slap","","Slap someone. Just kidding, it is all in fun.","slap @user",null,"","b","/slap [user]"],
+ ["ig","","Look up a public Instagram profile.","ig username",null,"","b","/ig [username]"],
+ ["confess","","Post an anonymous confession in the server’s confession channel. Staff cannot see who sent it.","confess I ate the last slice",null,"","b","/confess"],
+ ["confess-reply","","Reply anonymously to a confession by its number.","confess-reply 12 Same here",null,"","b","/confess-reply [number]"],
+ ["confession","","Set up and manage anonymous confessions.","confession setup #confessions",["setup|Choose the confession channel and post the panel","post|Post the confession panel again","status|Show the current confession settings","blacklist|Block or allow words in confessions"],"","b","/confession help"],
+ ["ask","","Ask a question in the server’s Q&A channel.","ask How do I get a role?",null,"","b","/ask [question]"],
+ ["qna","","Set up the Q&A channel and the Question of the Day (QOTD). Needs Manage Server.","qna setup",["setup|Set the Q&A and QOTD channels and QOTD time","view|Show the current settings","qotd-now|Post a QOTD right now","qotd-add|Queue your own question, used before the built-in ones","qotd-queue|Show your queued questions","qotd-remove|Remove a queued question by ID"],"","b","/qna help"]
 ],
 util:[
- ["help","","Opens the help menu with every category.","help"],
- ["botinfo","","Shows information about Homura, like servers, users and uptime.","botinfo"],
- ["serverinfo","","Shows information about this server, like owner, members, channels and boosts.","serverinfo"],
- ["userinfo","","Shows information about a member, like when they joined and their roles.","userinfo @user"],
- ["ping","","Shows how fast Homura answers.","ping"],
- ["uptime","","Shows how long Homura has been online.","uptime"],
- ["shards","","Shows Homura’s shards. A shard is a separate connection that handles part of the servers.","shards"],
- ["users","","Shows how many users Homura looks after across all servers.","users"],
- ["invite","","Gives you the link to add Homura to a server.","invite"],
- ["weather","","Shows the weather for a place.","weather Manila"],
- ["membercount","","Shows how many members the server has.","membercount"],
- ["boostcount","","Shows how many boosts the server has.","boostcount"],
- ["joindate","","Shows when a member joined the server.","joindate @user"],
- ["audit","","Shows recent entries from the server audit log.","audit"],
- ["avatar","","Shows a member’s profile picture in full size.","avatar @user"],
- ["banner","","Shows a member’s profile banner.","banner @user"],
- ["servericon","","Shows the server’s icon in full size.","servericon"],
- ["serverbanner","","Shows the server’s banner.","serverbanner"],
- ["afk","","Marks you as away. Homura tells anyone who mentions you.","afk Eating"],
- ["steal","","Copies an emoji or sticker from another server into yours.","steal <emoji>"],
- ["poll","","Creates a poll that members can vote on.","poll Pizza or burger?"],
- ["say","","Makes Homura say something in the channel.","say Hello everyone"],
- ["feedback","","Sends feedback or an idea to the Homura team.","feedback Please add this"],
- ["report","","Reports a problem to the Homura team.","report The music is lagging"],
- ["premium","","Shows your premium status and what premium includes.","premium"],
- ["np","","No prefix. Lets approved users run commands without typing the prefix.","np help",["slots|See the no prefix slots","redeem|Redeem a no prefix code","give|Give your slot to someone","help|Explain how no prefix works"]],
- ["nppanel","","Opens the no prefix panel.","nppanel"],
- ["list","","Quick lists of things in your server, like roles, bans or members with a badge.","list roles",["roles|All roles","users|All users","bots|All bots","bans|Banned users","boosters|Server boosters","emojis|All emojis","channels|All channels","timeouts|Members in timeout","hasperms|Members with a permission","admins|Admins","mods|Moderators","inrole|Members who have a role","hypesquad|Members by HypeSquad house","pending|Members who have not passed membership screening","invoice|Members in a voice channel","activedeveloper|Members with the Active Developer badge","joinedate|Members sorted by join date","early|Members with the Early Supporter badge","createdat|Members sorted by account age","bughunters|Members with a Bug Hunter badge"]]
-]};
+ ["help","","Opens the help menu with every category.","help",null,"","b","/help [query]"],
+ ["botinfo","","Shows information about Homura, like servers, users and uptime.","botinfo",null,"","b","/botinfo"],
+ ["serverinfo","","Shows information about this server, like owner, members, channels and boosts.","serverinfo",null,"","b","/serverinfo"],
+ ["userinfo","","Shows information about a member, like when they joined and their roles.","userinfo @user",null,"","b","/userinfo [user]"],
+ ["ping","","Shows how fast Homura answers.","ping",null,"","b","/ping"],
+ ["uptime","","Shows how long Homura has been online.","uptime",null,"","b","/uptime"],
+ ["shards","","Shows Homura’s shards. A shard is a separate connection that handles part of the servers.","shards",null,"","p"],
+ ["users","","Shows how many users Homura looks after across all servers.","users",null,"","p"],
+ ["invite","","Gives you the link to add Homura to a server.","invite",null,"","b","/invite"],
+ ["weather","","Shows the weather for a place.","weather Manila",null,"","b","/weather <place>"],
+ ["membercount","","Shows how many members the server has.","membercount",null,"","p"],
+ ["boostcount","","Shows how many boosts the server has.","boostcount",null,"","p"],
+ ["joindate","","Shows when a member joined the server.","joindate @user",null,"","p"],
+ ["audit","","Shows recent entries from the server audit log.","audit",null,"","p"],
+ ["avatar","","Shows a member’s profile picture in full size.","avatar @user",null,"","b","/avatar [member]"],
+ ["banner","","Shows a member’s profile banner.","banner @user",null,"","p"],
+ ["servericon","","Shows the server’s icon in full size.","servericon",null,"","p"],
+ ["serverbanner","","Shows the server’s banner.","serverbanner",null,"","p"],
+ ["afk","","Marks you as away. Homura tells anyone who mentions you.","afk Eating",null,"","b","/afk [reason]"],
+ ["steal","","Copies an emoji or sticker from another server into yours.","steal <emoji>",null,"","p"],
+ ["poll","","Creates a poll that members can vote on.","poll Pizza or burger?",null,"","p"],
+ ["say","","Makes Homura say something in the channel.","say Hello everyone",null,"","p"],
+ ["feedback","","Sends feedback or an idea to the Homura team.","feedback Please add this",null,"","p"],
+ ["report","","Reports a problem to the Homura team.","report The music is lagging",null,"","p"],
+ ["premium","","Shows your premium status and what premium includes.","premium",null,"","b","/premium status"],
+ ["np","","No prefix. Lets approved users run commands without typing the prefix.","np help",["slots|See the no prefix slots","redeem|Redeem a no prefix code","give|Give your slot to someone","help|Explain how no prefix works"],"","p"],
+ ["nppanel","","Opens the no prefix panel.","nppanel",null,"","p"],
+ ["list","","Quick lists of things in your server, like roles, bans or members with a badge.","list roles",["roles|All roles","users|All users","bots|All bots","bans|Banned users","boosters|Server boosters","emojis|All emojis","channels|All channels","timeouts|Members in timeout","hasperms|Members with a permission","admins|Admins","mods|Moderators","inrole|Members who have a role","hypesquad|Members by HypeSquad house","pending|Members who have not passed membership screening","invoice|Members in a voice channel","activedeveloper|Members with the Active Developer badge","joinedate|Members sorted by join date","early|Members with the Early Supporter badge","createdat|Members sorted by account age","bughunters|Members with a Bug Hunter badge"],"","p"]
+]
+};
 const COMMANDS=[];
-for(const c of CATS)for(const r of RAW[c.id]){
-  COMMANDS.push({cat:c.id,name:r[0],alias:r[1]?r[1].split(",").map(s=>s.trim()):[],desc:r[2],usage:r[3],
-    subs:(r[4]||[]).map(x=>{const p=x.split("|");return{n:p[0],d:p[1],so:p[2]==="so"}}),
-    tags:(r[5]||"").split(",").filter(Boolean)});
+for(const c of CATS)for(const r of (RAW[c.id]||[])){
+  const nm=r[0],kind=r[6]||(nm[0]==="/"?"s":"p");
+  COMMANDS.push({cat:c.id,name:nm,alias:r[1]?r[1].split(",").map(s=>s.trim()):[],desc:r[2],usage:r[3],
+    subs:(r[4]||[]).map(x=>{const p=x.split("|"),f=(p[2]||"").split(",");return{n:p[0],d:p[1],so:f.includes("so"),pf:f.includes("pf")}}),
+    tags:(r[5]||"").split(",").filter(Boolean),kind:kind,sx:r[7]||""});
   if(c.id==="music"){const mc=COMMANDS[COMMANDS.length-1];if(!["music","disconnect","247"].includes(mc.name)&&!mc.tags.includes("prem"))mc.tags.push("prem")}
 }
 const ICONS={
@@ -1609,14 +1635,16 @@ const ICONS={
  sliders:'<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
  star:'<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
  note:'<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',
+ smile:'<circle cx="12" cy="12" r="9"/><path d="M8.5 14.2c.9 1.2 2 1.8 3.5 1.8s2.6-.6 3.5-1.8M9 9.5h.01M15 9.5h.01"/>',
  grid:'<rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/>'
 };
 const TAGTXT={so:"Server owner",prem:"Premium",slash:"Slash only",sopart:"Some parts: server owner"};
+const KINDTXT={b:"Slash + prefix",p:"Prefix only",s:"Slash only"};
 const TAGSEARCH={so:"server owner",prem:"premium",slash:"slash",sopart:"server owner"};
 
 /* ===== State ===== */
 const S={servers:null,users:null,commands:null,shards:null,ping:null,uptime0:null,uptimeAt:0,startMs:null,history:[],mode:"loading",updated:0,paused:false,frozenAt:0,pct:null,svc:null,shardPings:null,blind:[]};
-const PAGE=matchMedia("(max-width:640px)").matches?12:24;
+const PAGE=100000; /* show every command, nothing is hidden behind a "show more" button */
 let prefix=".",catSel="all",query="",limit=PAGE,RANGE=720,tagSel="";
 
 /* ===== Tiny helpers ===== */
@@ -1686,6 +1714,7 @@ function render(){
   tween($("#tCmds"),total,v=>nf.format(v));
   tween($("#tShards"),S.shards,v=>nf.format(v));
   $("#heroCmds").textContent=nf.format(total);
+  {const sl=$("#tCmdsSub");if(sl&&COMMANDS.length){const n=COMMANDS.filter(c=>c.kind!=="p").length;sl.textContent=nf.format(n)+" also work as /slash"}}
   const online=S.mode!=="offline"&&S.ping!=null;
   tween($("#pingNow"),online?S.ping:null,v=>String(v));
   $("#dialPing").textContent=online?S.ping:"--";
@@ -1795,17 +1824,20 @@ function buildChips(){
 }
 function matches(c){
   if(catSel!=="all"&&c.cat!==catSel)return false;
-  if(tagSel&&!c.tags.includes(tagSel))return false;
+  if(tagSel==="k:slash"&&c.kind==="p")return false;
+  if(tagSel==="k:prefix"&&c.kind!=="p")return false;
+  if(tagSel&&tagSel.indexOf("k:")!==0&&!c.tags.includes(tagSel))return false;
   if(!query)return true;
-  const hay=(c.name+" "+c.alias.join(" ")+" "+c.desc+" "+c.subs.map(s=>s.n+" "+s.d).join(" ")+" "+c.tags.map(t=>TAGSEARCH[t]||"").join(" ")).toLowerCase();
+  const hay=(c.name+" "+c.alias.join(" ")+" "+c.desc+" "+c.subs.map(s=>s.n+" "+s.d).join(" ")+" "+c.tags.map(t=>TAGSEARCH[t]||"").join(" ")+" "+(c.kind==="p"?"prefix only":"slash")).toLowerCase();
   return query.split(/\s+/).every(w=>hay.includes(w));
 }
 function cardHTML(c){
   const slash=c.name[0]==="/";
   const nm=slash?esc(c.name):'<span class="px">'+esc(prefix)+'</span>'+esc(c.name);
   const usage=c.usage[0]==="/"?esc(c.usage):'<span class="px">'+esc(prefix)+'</span>'+esc(c.usage);
-  const subs=c.subs.length?'<details class="subs"><summary>'+c.subs.length+' subcommands</summary><ul class="sublist">'+c.subs.map(s=>'<li><code>'+esc(s.n)+'</code><span>'+esc(s.d)+(s.so?'<span class="tag so">Server owner</span>':'')+'</span></li>').join("")+'</ul></details>':"";
-  return '<article class="cmd-card"><div class="cmd-top"><h3>'+nm+'</h3>'+c.alias.map(a=>'<span class="al">'+esc(a)+'</span>').join("")+c.tags.map(t=>'<span class="tag '+t+'">'+TAGTXT[t]+'</span>').join("")+'</div><p class="d">'+esc(c.desc)+'</p><div class="use"><code>'+usage+'</code><button class="copy" type="button" data-use="'+esc(c.usage)+'" aria-label="Copy example for '+esc(c.name)+'">Copy</button></div>'+subs+'</article>';
+  const subs=c.subs.length?'<details class="subs"><summary>'+c.subs.length+' subcommands</summary><ul class="sublist">'+c.subs.map(s=>'<li><code>'+esc(s.n)+'</code><span>'+esc(s.d)+(s.so?'<span class="tag so">Server owner</span>':'')+(s.pf&&c.kind==="b"?'<span class="tag kp">Prefix only</span>':'')+'</span></li>').join("")+'</ul></details>':"";
+  const sx=c.kind==="b"&&c.sx?'<p class="sx"><span>Slash</span><code>'+esc(c.sx)+'</code></p>':"";
+  return '<article class="cmd-card" data-k="'+c.kind+'"><div class="cmd-top"><h3>'+nm+'</h3>'+c.alias.map(a=>'<span class="al">'+esc(a)+'</span>').join("")+c.tags.map(t=>'<span class="tag '+t+'">'+TAGTXT[t]+'</span>').join("")+'<span class="tag k'+c.kind+'">'+KINDTXT[c.kind]+'</span></div><p class="d">'+esc(c.desc)+'</p><div class="use"><code>'+usage+'</code><button class="copy" type="button" data-use="'+esc(c.usage)+'" aria-label="Copy example for '+esc(c.name)+'">Copy</button></div>'+sx+subs+'</article>';
 }
 function renderCommands(){
   const list=COMMANDS.filter(matches),shown=list.slice(0,limit);
@@ -1933,7 +1965,7 @@ function didYouMean(){
   return best?'Did you mean <button type="button" class="chip" data-sug="'+esc(best)+'">'+esc(best)+'</button>?':"Try a shorter word, like “ban” or “role”.";
 }
 function extra2(){
-  const q=$("#q"),tags=[["prem","Premium"],["so","Server owner"],["slash","Slash only"]];
+  const q=$("#q"),tags=[["k:slash","Works as /slash"],["k:prefix","Prefix only"],["prem","Premium"],["so","Server owner"]];
   // tag filter row
   const row=document.createElement("div");row.className="tagrow";row.id="tagrow";
   row.innerHTML="<span>Filter:</span>"+tags.map(t=>'<button class="chip" type="button" data-tag="'+t[0]+'" aria-pressed="false">'+t[1]+"</button>").join("");
