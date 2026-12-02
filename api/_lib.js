@@ -134,7 +134,7 @@ async function botCall(op, body, timeoutMs) {
 }
 
 function avatarUrl(user) {
-  if (user && user.avatar) return "https://cdn.discordapp.com/avatars/" + user.id + "/" + user.avatar + ".png?size=64";
+  if (user && user.avatar) return "https://cdn.discordapp.com/avatars/" + user.id + "/" + user.avatar + ".png?size=128";
   let idx = 0;
   try { idx = Number((BigInt(user.id) >> 22n) % 6n); } catch (e) { /* default 0 */ }
   return "https://cdn.discordapp.com/embed/avatars/" + idx + ".png";
