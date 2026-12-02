@@ -802,6 +802,20 @@ html.fx-off #petals,html.fx-off #trail,html.fx-off #bgFx,html.fx-off #gPetals,ht
 .pt-adm code{padding:5px 10px;border-radius:8px;background:var(--bg-2);border:1px solid var(--line-soft);color:var(--accent-2);font-size:13px}
 @media(max-width:900px){.pt{grid-template-columns:minmax(0,1fr)}}
 html.fx-off .m{animation:none}
+
+/* ---- Homura avatar polish: living gradient ring + softer glow ---- */
+@property --hm-a{syntax:"<angle>";inherits:false;initial-value:0deg}
+@keyframes hm-ring{to{--hm-a:360deg}}
+.dial-av::after,.g-avatar .av::after{content:"";position:absolute;inset:-7px;border-radius:50%;padding:2.5px;pointer-events:none;
+  background:conic-gradient(from var(--hm-a),rgba(139,92,246,0) 0deg,#8b5cf6 70deg,#f0abfc 140deg,rgba(240,171,252,0) 210deg,rgba(139,92,246,0) 360deg);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);
+  animation:hm-ring 7s linear infinite;filter:drop-shadow(0 0 6px rgba(192,132,252,.85))}
+.dial-av,.g-avatar .av{transition:transform .5s var(--ease),box-shadow .5s var(--ease)}
+.dial-av::before{content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none;background:radial-gradient(120% 90% at 30% 0%,rgba(255,255,255,.16),transparent 45%),radial-gradient(closest-side,transparent 62%,rgba(6,4,12,.5))}
+.dial:hover .dial-av{transform:scale(1.035)}
+.brand-av{box-shadow:0 0 0 2px rgba(139,92,246,.8),0 0 0 5px rgba(139,92,246,.12),0 0 20px -2px rgba(139,92,246,.9);transition:box-shadow .3s var(--ease),transform .3s var(--ease)}
+.brand:hover .brand-av{box-shadow:0 0 0 2px #f0abfc,0 0 0 5px rgba(240,171,252,.15),0 0 26px -2px rgba(192,132,252,1);transform:rotate(-6deg) scale(1.06)}
+@media (prefers-reduced-motion:reduce){.dial-av::after,.g-avatar .av::after{animation:none}}
 </style>
 </head>
 <body>
