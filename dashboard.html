@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#07050d">
+<meta name="robots" content="noindex">
+<title>Dashboard · Homura</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=JetBrains+Mono:wght@400;500&family=Manrope:wght@400..700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#07050d;--surface:#100b1e;--surface-2:#171028;--line:#2c2050;--text:#ede9fb;--muted:#b4acd0;--dim:#8a81aa;--accent:#8b5cf6;--accent-2:#b79cff;--accent-btn:#7c3aed;--good:#34d399;--warn:#fbbf24;--bad:#fb7185;
+--f-display:"Bricolage Grotesque","Segoe UI",system-ui,sans-serif;--f-body:"Manrope","Segoe UI",system-ui,sans-serif;--f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;color-scheme:dark}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:radial-gradient(1200px 600px at 70% -10%,#1d1140 0,transparent 60%),var(--bg);color:var(--text);font:400 15px/1.6 var(--f-body);min-height:100vh;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+a{color:var(--accent-2)}button,input,select{font:inherit;color:inherit}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+.top{position:sticky;top:0;z-index:20;background:rgba(7,5,13,.82);backdrop-filter:blur(10px);border-bottom:1px solid var(--line-soft,#1c1433);padding-top:env(safe-area-inset-top,0)}
+.top .wrap{display:flex;align-items:center;gap:14px;height:62px}
+.brand{font:700 20px var(--f-display);color:var(--text);text-decoration:none;margin-right:auto;display:flex;align-items:center;gap:10px}
+.brand i{width:28px;height:28px;border-radius:9px;background:linear-gradient(135deg,var(--accent),#c026d3);display:inline-block}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid transparent;border-radius:11px;padding:10px 18px;font-weight:700;cursor:pointer;text-decoration:none;background:var(--accent-btn);color:#fff;transition:.15s}
+.btn:hover{filter:brightness(1.12)}.btn.ghost{background:transparent;border-color:var(--line);color:var(--text)}.btn.ghost:hover{border-color:var(--accent)}
+.btn.sm{padding:6px 12px;font-size:13px;border-radius:9px}.btn.danger{background:#9f1239}.btn[disabled]{opacity:.5;cursor:not-allowed}
+.me{display:flex;align-items:center;gap:10px;font-weight:600}.me img{width:30px;height:30px;border-radius:50%}
+main{padding:34px 0 80px}
+h1{font:700 clamp(26px,4vw,38px)/1.15 var(--f-display);margin:0 0 6px}h2{font:700 20px var(--f-display);margin:0 0 4px}h3{font:700 15px var(--f-display);margin:0}
+.sub{color:var(--muted);margin:0 0 22px}.fine{color:var(--dim);font-size:13px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:20px}
+.center{max-width:520px;margin:70px auto;text-align:center}.center .card{padding:34px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.srv{display:flex;align-items:center;gap:14px;text-align:left;cursor:pointer;width:100%;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px;transition:.15s}
+.srv:hover{border-color:var(--accent);transform:translateY(-2px)}
+.ico{width:48px;height:48px;border-radius:14px;background:var(--surface-2);display:grid;place-items:center;font-weight:800;color:var(--accent-2);overflow:hidden;flex:none}.ico img{width:100%;height:100%;object-fit:cover}
+.srv b{display:block}.srv small{color:var(--dim)}
+.pill{display:inline-block;font:600 11px/1 var(--f-mono);letter-spacing:.04em;padding:5px 8px;border-radius:6px;background:var(--surface-2);color:var(--muted)}
+.pill.owner{background:rgba(251,191,36,.12);color:var(--warn)}.pill.extra{background:rgba(183,156,255,.14);color:var(--accent-2)}.pill.good{background:rgba(52,211,153,.12);color:var(--good)}.pill.bad{background:rgba(251,113,133,.12);color:var(--bad)}
+.head{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:18px}.head .ico{width:56px;height:56px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;border-bottom:1px solid var(--line);margin:0 0 22px;overflow-x:auto}
+.tab{background:none;border:0;border-bottom:2px solid transparent;color:var(--muted);padding:10px 14px;cursor:pointer;font-weight:700;white-space:nowrap}
+.tab[aria-selected=true]{color:var(--text);border-color:var(--accent)}
+.banner{border-radius:12px;padding:12px 16px;margin:0 0 18px;border:1px solid var(--line);background:var(--surface-2);color:var(--muted)}
+.banner.warn{border-color:rgba(251,191,36,.4);color:var(--warn);background:rgba(251,191,36,.07)}.banner.bad{border-color:rgba(251,113,133,.4);color:var(--bad);background:rgba(251,113,133,.07)}
+.row{display:flex;align-items:center;gap:14px;padding:12px 0;border-top:1px solid var(--line-soft,#1c1433)}.row:first-child{border-top:0}
+.row .t{flex:1;min-width:0}.row .t b{display:block}.row .t span{color:var(--dim);font-size:13px}
+.sec{margin:0 0 24px}.sec>.card{padding:6px 20px}.sec>h2{margin:0 0 10px}
+.sw{position:relative;width:46px;height:26px;border-radius:99px;border:1px solid var(--line);background:var(--surface-2);cursor:pointer;flex:none;transition:.15s;padding:0}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:var(--dim);transition:.15s}
+.sw[aria-checked=true]{background:var(--accent-btn);border-color:var(--accent-btn)}.sw[aria-checked=true]::after{left:23px;background:#fff}.sw[disabled]{opacity:.45;cursor:not-allowed}
+select,input[type=text],input[type=number],input[type=search]{background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:9px 12px;min-width:0;max-width:100%}
+select:focus,input:focus,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+input[type=number]{width:96px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;padding:10px 0}
+.chip{display:inline-flex;align-items:center;gap:8px;background:var(--surface-2);border:1px solid var(--line);border-radius:99px;padding:5px 6px 5px 6px;font-size:13px}
+.chip img,.chip .av{width:22px;height:22px;border-radius:50%;background:var(--line)}.chip.role{padding:5px 10px}
+.chip button{background:none;border:0;color:var(--dim);cursor:pointer;padding:0 6px;font-size:16px}.chip button:hover{color:var(--bad)}
+.wl{border-top:1px solid var(--line-soft,#1c1433);padding:12px 0}.wl:first-child{border-top:0}
+.wl summary{cursor:pointer;display:flex;align-items:center;gap:10px;list-style:none}.wl summary::-webkit-details-marker{display:none}
+.wl .mods{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px 18px;margin:12px 0 4px}
+.wl .mods label{display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--muted)}
+.find{position:relative}.find .res{position:absolute;z-index:5;left:0;right:0;top:100%;margin-top:4px;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.find .res button{display:flex;gap:10px;align-items:center;width:100%;background:none;border:0;padding:9px 12px;cursor:pointer;text-align:left}.find .res button:hover{background:var(--surface)}
+.find .res img{width:24px;height:24px;border-radius:50%}
+.flex{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.stat{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:22px}.stat .card{padding:16px}.stat b{font:700 24px var(--f-display);display:block}.stat span{color:var(--dim);font-size:13px}
+.skel{height:84px;border-radius:16px;background:linear-gradient(90deg,var(--surface),var(--surface-2),var(--surface));background-size:200% 100%;animation:sk 1.2s infinite}@keyframes sk{to{background-position:-200% 0}}
+#toasts{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0));display:grid;gap:8px;z-index:50;max-width:min(380px,calc(100vw - 32px))}
+.toast{background:var(--surface-2);border:1px solid var(--line);border-left:3px solid var(--good);border-radius:12px;padding:12px 14px;box-shadow:0 10px 30px rgba(0,0,0,.4);animation:in .2s}.toast.err{border-left-color:var(--bad)}@keyframes in{from{opacity:0;transform:translateY(8px)}}
+code{font-family:var(--f-mono);background:var(--surface-2);padding:1px 6px;border-radius:6px;font-size:.9em}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media (max-width:560px){.row{flex-wrap:wrap}.me span{display:none}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap"><a class="brand" href="/"><i></i>Homura</a><div id="meBox"></div></div></header>
+<main><div class="wrap" id="app"><div class="skel"></div></div></main>
+<div id="toasts" aria-live="polite"></div>
+<script>
+(()=>{
+"use strict";
+const $=(s,r=document)=>r.querySelector(s);
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const safeImg=u=>typeof u==="string"&&/^https:\/\/cdn\.discordapp\.com\//.test(u)?u:"";
+const S={me:null,guilds:null,gid:null,st:null,tab:"overview",busy:false,err:null};
+let findTimer=0,findSeq=0;
+
+function toast(msg,bad){const t=document.createElement("div");t.className="toast"+(bad?" err":"");t.textContent=msg;$("#toasts").appendChild(t);setTimeout(()=>t.remove(),bad?7000:3500)}
+
+async function api(body){
+  try{
+    const r=await fetch("/api/dash",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","X-Requested-With":"homura-dashboard"},body:JSON.stringify(body)});
+    let d=null;try{d=await r.json()}catch(e){}
+    if(!d)d={ok:false,error:"The server sent an unreadable answer."};
+    d._status=r.status;
+    if(r.status===401&&d.code==="login"){S.me=null;render()}
+    return d;
+  }catch(e){return{ok:false,error:"No connection. Check your internet and try again.",_status:0}}
+}
+
+/* ---------- loading ---------- */
+async function boot(){
+  const p=new URLSearchParams(location.search);S.err=p.get("error");
+  if(S.err)history.replaceState(null,"",location.pathname);
+  let me=null;
+  try{const r=await fetch("/api/me",{credentials:"same-origin",cache:"no-store"});me=await r.json()}catch(e){}
+  S.meInfo=me||{configured:false,loggedIn:false};
+  S.me=S.meInfo.loggedIn?S.meInfo.user:null;
+  render();
+  if(S.me)loadGuilds();
+}
+async function loadGuilds(){
+  S.guilds=null;render();
+  const d=await api({op:"guilds"});
+  if(d.ok){S.guilds=d.guilds;S.gerr=null}else{S.guilds=[];S.gerr=d.error}
+  render();
+}
+async function openGuild(id){
+  S.gid=id;S.st=null;S.tab="overview";render();
+  const d=await api({op:"guild",guild_id:id});
+  if(d.ok){S.st=d.state}else{toast(d.error||"Could not open that server.",true);S.gid=null}
+  render();
+}
+async function act(action,data){
+  if(S.busy||!S.st)return;
+  S.busy=true;render(true);
+  const d=await api({op:"act",guild_id:S.gid,action,data});
+  S.busy=false;
+  if(d.ok){S.st=d.state;toast("Saved: "+String(d.message||"done").replace(/\*\*/g,""))}
+  else toast(d.error||"That did not work.",true);
+  render();
+}
+
+/* ---------- views ---------- */
+const ERR={not_configured:"The login is not set up on this website yet.",denied:"You cancelled the Discord login.",state:"The login expired. Please try again.",token:"Discord did not accept the login. Please try again.",discord:"Could not read your Discord account. Please try again.",failed:"Something went wrong while logging in. Please try again."};
+function viewLogin(){
+  const m=S.meInfo||{};
+  if(!m.loginReady||!m.botReady){
+    return '<div class="center"><div class="card"><h1>Dashboard setup needed</h1><p class="sub">The website owner has not finished connecting the dashboard yet'+(!m.loginReady?' (Discord login)':'')+(!m.botReady?' (bot connection)':'')+'. Please check back soon.</p><a class="btn ghost" href="/">Back to Homura</a></div></div>';
+  }
+  return '<div class="center"><div class="card"><h1>Control Homura from here</h1><p class="sub">Log in with Discord to manage Antinuke, Anti-Raid and your whitelist. You only see servers where you are the owner or an admin, and Homura double-checks your permissions every time.</p>'+(S.err?'<div class="banner bad">'+esc(ERR[S.err]||"Login failed.")+'</div>':'')+'<a class="btn" href="/api/auth/login">Connect Discord</a><p class="fine" style="margin-top:16px">We only read your name, avatar and server list. Nothing is posted for you.</p></div></div>';
+}
+function viewGuilds(){
+  let h='<h1>Choose a server</h1><p class="sub">Servers where Homura is online and you have access.</p>';
+  if(S.guilds===null)return h+'<div class="grid"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>';
+  if(S.gerr)h+='<div class="banner bad">'+esc(S.gerr)+'</div>';
+  if(!S.guilds.length){
+    h+='<div class="card"><h2>No servers found</h2><p class="sub" style="margin:0 0 14px">Homura has to be in the server, and you must be its owner, an extra owner, or have Administrator / Manage Server. Just joined or got a new role? Log in again to refresh.</p><div class="flex"><button class="btn" data-go="reload">Refresh</button><a class="btn ghost" href="/api/auth/login">Log in again</a></div></div>';
+    return h;
+  }
+  h+='<div class="grid">'+S.guilds.map(g=>'<button class="srv" data-open="'+esc(g.id)+'"><span class="ico">'+(safeImg(g.icon)?'<img alt="" src="'+esc(g.icon)+'">':esc((g.name||"?").slice(0,2).toUpperCase()))+'</span><span><b>'+esc(g.name)+'</b><small>'+Number(g.members||0).toLocaleString()+' members</small><br>'+lvlPill(g.level)+'</span></button>').join("")+'</div>';
+  return h;
+}
+const lvlPill=l=>l==="owner"?'<span class="pill owner">Owner</span>':l==="extra"?'<span class="pill extra">Extra owner</span>':'<span class="pill">View only</span>';
+const sw=(on,attrs,dis)=>'<button type="button" class="sw" role="switch" aria-checked="'+(!!on)+'" '+attrs+(dis?' disabled':'')+'></button>';
+const opts=(list,cur)=>list.map(v=>'<option value="'+esc(v)+'"'+(v===cur?" selected":"")+'>'+esc(v)+'</option>').join("");
+const chanSel=(st,cur,attrs,dis)=>'<select '+attrs+(dis?' disabled':'')+'><option value="">Not set</option>'+st.channels.map(c=>'<option value="'+esc(c.id)+'"'+(c.id===cur?" selected":"")+'>#'+esc(c.name)+(c.category?" · "+esc(c.category):"")+'</option>').join("")+'</select>';
+
+function viewGuild(){
+  const st=S.st,back='<button class="btn ghost sm" data-go="guilds">← All servers</button>';
+  if(!st)return back+'<div style="height:16px"></div><div class="skel"></div>';
+  const ro=!st.canEdit,an=st.antinuke,ar=st.antiraid,g=st.guild;
+  let h=back+'<div class="head" style="margin-top:16px"><span class="ico">'+(safeImg(g.icon)?'<img alt="" src="'+esc(g.icon)+'">':esc(g.name.slice(0,2).toUpperCase()))+'</span><div><h1 style="margin:0">'+esc(g.name)+'</h1><div class="flex">'+lvlPill(st.level)+'<span class="fine">'+Number(g.members).toLocaleString()+' members</span></div></div></div>';
+  if(ro)h+='<div class="banner warn">View only. You have Administrator or Manage Server here, but only the server owner or an extra owner can change Homura\'s security settings.</div>';
+  const tabs=[["overview","Overview"],["antinuke","Antinuke"],["antiraid","Anti-Raid"],["whitelist","Whitelist"]];if(st.isOwner)tabs.push(["owners","Extra owners"]);
+  h+='<div class="tabs" role="tablist">'+tabs.map(t=>'<button class="tab" role="tab" data-tab="'+t[0]+'" aria-selected="'+(S.tab===t[0])+'">'+t[1]+'</button>').join("")+'</div>';
+  const dis=ro||S.busy;
+  if(S.tab==="overview")h+=tabOverview(st);
+  else if(S.tab==="antinuke")h+=tabNuke(st,an,dis);
+  else if(S.tab==="antiraid")h+=tabRaid(st,ar,ro,dis);
+  else if(S.tab==="whitelist")h+=tabWl(st,an,ar,ro,dis);
+  else if(S.tab==="owners"&&st.isOwner)h+=tabOwners(st,an,dis);
+  return h;
+}
+function tabOverview(st){
+  const an=st.antinuke,ar=st.antiraid;
+  const on=an?Object.values(an.modules).filter(m=>m.on).length:0,tot=an?Object.keys(an.modules).length:0;
+  let h='<div class="stat"><div class="card"><b>'+(!an?"Unavailable":an.setupDone?(an.status?'<span style="color:var(--good)">On</span>':'<span style="color:var(--bad)">Off</span>'):"Not set up")+'</b><span>Antinuke</span></div>'
+   +'<div class="card"><b>'+on+' / '+tot+'</b><span>Antinuke modules active</span></div>'
+   +'<div class="card"><b>'+(!ar?"Unavailable":!ar.premium?"Premium":ar.enabled?'<span style="color:var(--good)">On</span>':'<span style="color:var(--bad)">Off</span>')+'</b><span>Anti-Raid</span></div>'
+   +'<div class="card"><b>'+(an?an.whitelistUsers.length+an.whitelistRoles.length:0)+'</b><span>Whitelisted (Antinuke)</span></div></div>';
+  const p=[];
+  if(an&&!an.setupDone)p.push("Antinuke is not set up yet. Run the antinuke setup command in Discord once, then you can control it here.");
+  if(!st.bot.viewAuditLog)p.push("Homura is missing the View Audit Log permission, so protection cannot see who did what.");
+  if(!st.bot.banMembers)p.push("Homura is missing Ban Members, so the ban punishment will not work.");
+  if(an&&an.setupDone&&!an.logChannelOk)p.push("No working log channel for Antinuke. Pick one in the Antinuke tab.");
+  if(ar&&ar.premium&&ar.raidModeUntil)p.push("Raid mode is ON right now. New joins are being blocked.");
+  h+=p.length?'<div class="banner warn"><b>Needs attention</b><ul style="margin:6px 0 0 18px;padding:0">'+p.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul></div>':'<div class="banner">Everything looks healthy.</div>';
+  return h+'<p class="fine">Every change you make here is also posted in your log channel, so your team can see it.</p>';
+}
+function tabNuke(st,an,dis){
+  if(!an)return '<div class="banner bad">Antinuke is not available right now.</div>';
+  if(!an.setupDone)return '<div class="card"><h2>Antinuke is not set up yet</h2><p class="sub" style="margin:0">Run <code>antinuke setup</code> in your server once. After that, everything is controlled here and in Discord.</p></div>';
+  let h='<div class="sec"><div class="card"><div class="row"><div class="t"><b>Antinuke protection</b><span>Master switch. Settings are kept when it is off.</span></div>'+sw(an.status,'data-a="an.toggle"',dis)+'</div>'
+   +'<div class="row"><div class="t"><b>Log channel</b><span>Where alerts and dashboard changes are posted.</span></div>'+chanSel(st,an.logChannel,'data-sel="an.log"',dis)+'</div>'
+   +'<div class="row"><div class="t"><b>Punishment for everything</b><span>Set one punishment for all modules at once.</span></div><select data-sel="an.punish.all"'+(dis?" disabled":"")+'><option value="">Choose…</option>'+opts(an.punishments,"")+'</select></div></div></div>';
+  an.groups.forEach(gr=>{
+    h+='<div class="sec"><h2>'+esc(gr.name)+'</h2><div class="card">'+gr.keys.map(k=>{const m=an.modules[k];if(!m)return"";return '<div class="row"><div class="t"><b>'+esc(m.label)+'</b></div><select data-sel="an.punish" data-k="'+esc(k)+'" aria-label="Punishment for '+esc(m.label)+'"'+(dis?" disabled":"")+'>'+opts(an.punishments,m.punish)+'</select>'+sw(m.on,'data-a="an.module" data-k="'+esc(k)+'" aria-label="'+esc(m.label)+'"',dis)+'</div>'}).join("")+'</div></div>';
+  });
+  return h;
+}
+function tabRaid(st,ar,ro,dis){
+  if(!ar)return '<div class="banner bad">Anti-Raid is not available right now.</div>';
+  const owner=st.isOwner,d=dis||!owner||!ar.premium;
+  let h="";
+  if(!ar.premium)h+='<div class="banner warn">Anti-Raid is a <b>premium</b> feature and this server does not have premium yet. You can look, but not change anything.</div>';
+  else if(!owner&&!ro)h+='<div class="banner">Only the server owner can change Anti-Raid settings. As an extra owner you can use raid mode.</div>';
+  h+='<div class="sec"><div class="card"><div class="row"><div class="t"><b>Anti-Raid protection</b><span>Master switch.</span></div>'+sw(ar.enabled,'data-a="ar.toggle"',d)+'</div>'
+   +'<div class="row"><div class="t"><b>Raid mode</b><span>'+(ar.raidModeUntil?'On until '+esc(new Date(ar.raidModeUntil).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})):'Blocks every new join for a while.')+'</span></div>'
+   +(ar.raidModeUntil?'<button class="btn sm danger" data-raid="off"'+((dis||!ar.premium)?" disabled":"")+'>Turn off</button>':'<input type="number" min="1" max="720" value="10" id="raidMins" aria-label="Minutes"'+((dis||!ar.premium)?" disabled":"")+'><button class="btn sm" data-raid="on"'+((dis||!ar.premium)?" disabled":"")+'>Turn on</button>')+'</div>'
+   +'<div class="row"><div class="t"><b>Auto lockdown on raid</b><span>Lock channels automatically when a raid is detected.</span></div>'+sw(ar.autoLockdown,'data-a="ar.autolock"',d)+'</div>'
+   +'<div class="row"><div class="t"><b>Log channel</b></div>'+chanSel(st,ar.logChannel,'data-sel="ar.log"',d)+'</div></div></div>';
+  ar.groups.forEach(gr=>{h+='<div class="sec"><h2>'+esc(gr.name)+'</h2><div class="card">'+gr.keys.map(k=>{const m=ar.modules[k];return m?'<div class="row"><div class="t"><b>'+esc(m.label)+'</b><span>'+esc(m.desc)+'</span></div>'+sw(m.on,'data-a="ar.module" data-k="'+esc(k)+'" aria-label="'+esc(m.label)+'"',d)+'</div>':""}).join("")+'</div></div>'});
+  h+='<div class="sec"><h2>What Homura does</h2><div class="card">'+Object.entries(ar.actions).map(([k,a])=>'<div class="row"><div class="t"><b>'+esc({join:"Bad joins",spam:"Spammers",nuke:"Nukers"}[k]||k)+'</b></div><select data-sel="ar.action" data-k="'+esc(k)+'"'+(d?" disabled":"")+'>'+opts(a.allowed,a.value)+'</select></div>').join("")+'</div></div>';
+  h+='<div class="sec"><h2>Limits</h2><div class="card">'+Object.entries(ar.limits).map(([k,l])=>'<div class="row"><div class="t"><b>'+esc(l.desc)+'</b><span>Between '+l.min+' and '+l.max+'</span></div><input type="number" min="'+l.min+'" max="'+l.max+'" value="'+esc(l.value)+'" data-num="'+esc(k)+'" aria-label="'+esc(l.desc)+'"'+(d?" disabled":"")+'></div>').join("")+'</div></div>';
+  return h;
+}
+function person(p,rm,dis){return '<span class="chip">'+(safeImg(p.avatar)?'<img alt="" src="'+esc(p.avatar)+'">':'<span class="av"></span>')+esc(p.name)+(p.bot?' <span class="pill">BOT</span>':'')+(rm?'<button type="button" title="Remove" aria-label="Remove '+esc(p.name)+'" '+rm+(dis?" disabled":"")+'>×</button>':'')+'</span>'}
+function finder(prefix,dis){return '<div class="find"><input type="search" placeholder="Search a member by name or paste an ID" data-find="'+prefix+'" autocomplete="off" aria-label="Search member"'+(dis?" disabled":"")+' style="width:100%"><div class="res" hidden></div></div>'}
+function roleAdd(st,prefix,dis){return '<div class="flex"><select data-rolesel="'+prefix+'"'+(dis?" disabled":"")+'><option value="">Add a role…</option>'+st.roles.map(r=>'<option value="'+esc(r.id)+'">'+esc(r.name)+'</option>').join("")+'</select></div>'}
+function tabWl(st,an,ar,ro,dis){
+  let h='';
+  if(an&&an.setupDone){
+    h+='<div class="sec"><h2>Antinuke whitelist</h2><p class="sub" style="margin:0 0 10px">Whitelisted people and roles are immune to the modules you tick. New entries start immune to everything.</p><div class="card">'
+     +'<div style="padding:14px 0 6px" class="flex">'+finder("an",dis)+roleAdd(st,"an",dis)+'</div>';
+    const rows=[...an.whitelistUsers.map(u=>({k:"user",e:u})),...an.whitelistRoles.map(r=>({k:"role",e:r}))];
+    if(!rows.length)h+='<p class="fine" style="padding:10px 0">Nobody is whitelisted yet.</p>';
+    rows.forEach(({k,e})=>{
+      const nOn=e.filters.length,tot=Object.keys(an.modules).length;
+      h+='<details class="wl" data-key="'+k+e.id+'"><summary>'+(k==="user"?person(e):'<span class="chip role">@'+esc(e.name)+'</span>')+'<span class="fine" style="margin-left:auto">immune to '+nOn+' / '+tot+'</span></summary><div class="flex" style="margin-top:10px"><button class="btn sm ghost" data-wlall="1" data-kind="'+k+'" data-id="'+esc(e.id)+'"'+(dis?" disabled":"")+'>Immune to all</button><button class="btn sm ghost" data-wlall="0" data-kind="'+k+'" data-id="'+esc(e.id)+'"'+(dis?" disabled":"")+'>None</button><button class="btn sm danger" data-wlrm="an" data-kind="'+k+'" data-id="'+esc(e.id)+'"'+(dis?" disabled":"")+'>Remove</button></div><div class="mods">'+Object.entries(an.modules).map(([mk,m])=>'<label>'+sw(e.filters.includes(mk),'data-wlset="'+esc(mk)+'" data-kind="'+k+'" data-id="'+esc(e.id)+'" aria-label="'+esc(m.label)+'"',dis)+esc(m.label)+'</label>').join("")+'</div></details>';
+    });
+    h+='</div></div>';
+  }else h+='<div class="banner">Set up Antinuke first to use its whitelist.</div>';
+  if(ar){
+    const d=dis||!st.isOwner||!ar.premium;
+    h+='<div class="sec"><h2>Anti-Raid whitelist</h2><p class="sub" style="margin:0 0 10px">'+(ar.premium?'People and roles Anti-Raid always ignores. Server owner only.':'Needs premium.')+'</p><div class="card"><div style="padding:14px 0 6px" class="flex">'+finder("ar",d)+roleAdd(st,"ar",d)+'</div><div class="chips">'
+     +ar.whitelistUsers.map(u=>person(u,'data-wlrm="ar" data-kind="user" data-id="'+esc(u.id)+'"',d)).join("")
+     +ar.whitelistRoles.map(r=>'<span class="chip role">@'+esc(r.name)+'<button type="button" aria-label="Remove '+esc(r.name)+'" data-wlrm="ar" data-kind="role" data-id="'+esc(r.id)+'"'+(d?" disabled":"")+'>×</button></span>').join("")
+     +(ar.whitelistUsers.length+ar.whitelistRoles.length?"":'<span class="fine">Nobody yet.</span>')+'</div></div></div>';
+  }
+  return h;
+}
+function tabOwners(st,an,dis){
+  if(!an)return '<div class="banner bad">Not available.</div>';
+  return '<div class="sec"><h2>Extra owners</h2><p class="sub" style="margin:0 0 10px">Extra owners can change Antinuke settings and the whitelist, and use raid mode. Choose carefully. Only you, the server owner, can manage this list.</p><div class="card"><div style="padding:14px 0 6px">'+finder("eo",dis)+'</div><div class="chips">'
+   +(an.extraOwners.length?an.extraOwners.map(u=>person(u,'data-eorm="'+esc(u.id)+'"',dis)).join(""):'<span class="fine">No extra owners.</span>')+'</div></div></div>';
+}
+
+function viewGuildEntry(){return S.gid?viewGuild():viewGuilds()}
+function render(keepScroll){
+  const y=window.scrollY;
+  const openKeys=[...document.querySelectorAll("details.wl[open]")].map(x=>x.dataset.key);
+  const mb=$("#meBox");
+  mb.innerHTML=S.me?'<div class="flex"><span class="me">'+(safeImg(S.me.avatar)?'<img alt="" src="'+esc(S.me.avatar)+'">':'')+'<span>'+esc(S.me.name)+'</span></span><button class="btn ghost sm" data-go="logout">Log out</button></div>':'';
+  $("#app").innerHTML=!S.meInfo?'<div class="skel"></div>':!S.me?viewLogin():viewGuildEntry();
+  document.querySelectorAll("details.wl").forEach(x=>{if(openKeys.includes(x.dataset.key))x.open=true});
+  if(keepScroll)window.scrollTo(0,y);
+}
+
+/* ---------- events ---------- */
+document.addEventListener("click",async e=>{
+  const t=e.target.closest("button,summary,a");if(!t)return;
+  const d=t.dataset;
+  if(d.open)return openGuild(d.open);
+  if(d.go==="guilds"){S.gid=null;S.st=null;return render()}
+  if(d.go==="reload")return loadGuilds();
+  if(d.go==="logout"){await api0("/api/auth/logout");S.me=null;S.guilds=null;S.gid=null;S.st=null;S.meInfo.loggedIn=false;return render()}
+  if(d.tab){S.tab=d.tab;return render()}
+  if(t.classList.contains("sw")&&!t.disabled){
+    const on=t.getAttribute("aria-checked")!=="true";
+    if(d.a==="an.toggle"||d.a==="ar.toggle"||d.a==="ar.autolock")return act(d.a,{on});
+    if(d.a==="an.module"||d.a==="ar.module")return act(d.a,{key:d.k,on});
+    if(d.wlset)return act("an.wl.set",{kind:d.kind,id:d.id,key:d.wlset,on});
+  }
+  if(d.raid==="on"){const v=parseInt(($("#raidMins")||{}).value,10);return act("ar.raidmode",{on:true,minutes:Number.isFinite(v)?v:10})}
+  if(d.raid==="off")return act("ar.raidmode",{on:false});
+  if(d.wlall!==undefined&&!t.disabled)return act("an.wl.set",{kind:d.kind,id:d.id,key:"all",on:d.wlall==="1"});
+  if(d.wlrm&&!t.disabled){
+    if(!confirm("Remove this from the whitelist?"))return;
+    return act(d.wlrm==="an"?"an.wl.remove":"ar.wl.remove",{kind:d.kind,id:d.id});
+  }
+  if(d.eorm!==undefined&&!t.disabled){if(!confirm("Remove this extra owner?"))return;return act("an.eo.remove",{id:d.eorm})}
+  if(d.pick){const [pre,id]=d.pick.split(":");
+    const a=pre==="an"?"an.wl.add":pre==="ar"?"ar.wl.add":"an.eo.add";
+    return act(a,pre==="eo"?{id}:{kind:"user",id});}
+});
+document.addEventListener("change",e=>{
+  const t=e.target,d=t.dataset;
+  if(d.sel==="an.log"||d.sel==="ar.log")return act(d.sel,{channel_id:t.value||null});
+  if(d.sel==="an.punish.all"){if(!t.value)return;if(!confirm("Set this punishment for EVERY Antinuke module?")){t.value="";return}return act("an.punish",{key:"all",value:t.value})}
+  if(d.sel==="an.punish")return act("an.punish",{key:d.k,value:t.value});
+  if(d.sel==="ar.action")return act("ar.action",{kind:d.k,value:t.value});
+  if(d.num){const v=parseInt(t.value,10);if(!Number.isFinite(v)){toast("Enter a whole number.",true);return render()}return act("ar.set",{key:d.num,value:v})}
+  if(d.rolesel&&t.value){const a=d.rolesel==="an"?"an.wl.add":"ar.wl.add";return act(a,{kind:"role",id:t.value})}
+});
+document.addEventListener("input",e=>{
+  const t=e.target;if(!t.dataset||!t.dataset.find)return;
+  const box=t.parentNode.querySelector(".res"),pre=t.dataset.find,q=t.value.trim();
+  clearTimeout(findTimer);
+  if(q.length<2){box.hidden=true;box.innerHTML="";return}
+  findTimer=setTimeout(async()=>{
+    const my=++findSeq;
+    const d=await api({op:"members",guild_id:S.gid,q});
+    if(my!==findSeq||!document.body.contains(box))return;
+    if(!d.ok){box.hidden=false;box.innerHTML='<div class="fine" style="padding:10px 12px">'+esc(d.error||"Search failed.")+'</div>';return}
+    box.hidden=false;
+    box.innerHTML=d.members.length?d.members.filter(m=>pre!=="eo"||!m.bot).map(m=>'<button type="button" data-pick="'+esc(pre+":"+m.id)+'">'+(safeImg(m.avatar)?'<img alt="" src="'+esc(m.avatar)+'">':'')+'<span>'+esc(m.name)+' <span class="fine">@'+esc(m.username)+'</span></span>'+(m.bot?' <span class="pill">BOT</span>':'')+'</button>').join("")||'<div class="fine" style="padding:10px 12px">No match.</div>':'<div class="fine" style="padding:10px 12px">No member found. They must be in this server.</div>';
+  },300);
+});
+async function api0(url){try{await fetch(url,{method:"POST",credentials:"same-origin",headers:{"X-Requested-With":"homura-dashboard"}})}catch(e){}}
+document.addEventListener("keydown",e=>{if(e.key==="Escape")document.querySelectorAll(".find .res").forEach(r=>r.hidden=true)});
+boot();
+})();
+</script>
+</body>
+</html>
