@@ -1,0 +1,7 @@
+{
+  "name": "homura-website",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Homura bot website and dashboard",
+  "engines": { "node": ">=18" }
+}
