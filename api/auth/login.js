@@ -2,6 +2,7 @@ const crypto = require("crypto");
 const L = require("../_lib");
 
 module.exports = async (req, res) => {
+  if (!L.rateLimit(req, res, "login", 20, 60000)) return;
   const cfg = L.config();
   if (!cfg.loginReady) { res.statusCode = 302; res.setHeader("Location", "/dashboard.html?error=not_configured"); return res.end(); }
   const state = crypto.randomBytes(16).toString("hex");
