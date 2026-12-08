@@ -9,6 +9,7 @@ const back = (res, err) => {
 };
 
 module.exports = async (req, res) => {
+  if (!L.rateLimit(req, res, "callback", 20, 60000)) return;
   const cfg = L.config();
   if (!cfg.loginReady) return back(res, "not_configured");
   try {
