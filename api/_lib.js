@@ -1,12 +1,3 @@
-// Shared helpers for the dashboard functions. Files that start with "_" are not public routes on Vercel.
-//
-// Environment variables (Vercel -> Project -> Settings -> Environment Variables):
-//   DISCORD_CLIENT_ID       the bot's Application ID (defaults to Homura's)
-//   DISCORD_CLIENT_SECRET   OAuth2 secret  (Discord Developer Portal -> OAuth2)
-//   SESSION_SECRET          any long random text (32+ characters). Signs the login cookie.
-//   BOT_API_SECRET          same text as DASHBOARD_SECRET in the bot's .env
-//   BOT_API_URL             http://YOUR_BOT_IP:9076   (or reuse BOT_STATS_URL, we cut off /api/stats)
-//   SITE_URL                optional, https://your-site.vercel.app  (used for the Discord redirect)
 const crypto = require("crypto");
 
 const SESSION_COOKIE = "hm_session";
@@ -38,7 +29,7 @@ function siteUrl(req, cfg) {
   return proto + "://" + host;
 }
 
-// ---------- signed tokens (cookie value = base64url(json) + "." + HMAC) ----------
+
 function sign(obj, secret) {
   const body = Buffer.from(JSON.stringify(obj)).toString("base64url");
   const mac = crypto.createHmac("sha256", secret).update(body).digest("base64url");
@@ -59,7 +50,7 @@ function verify(token, secret) {
   } catch (e) { return null; }
 }
 
-// ---------- cookies ----------
+
 function parseCookies(req) {
   const out = {};
   String(req.headers.cookie || "").split(";").forEach((p) => {
@@ -94,7 +85,7 @@ function sendJson(res, status, obj) {
   res.end(JSON.stringify(obj));
 }
 
-// Block cross-site requests: the browser always sends Origin on cross-site POSTs.
+
 function sameOrigin(req) {
   const origin = req.headers.origin;
   if (!origin) return true;
@@ -104,7 +95,7 @@ function sameOrigin(req) {
   } catch (e) { return false; }
 }
 
-// ---------- talk to the bot (signed, one-time nonce) ----------
+
 async function botCall(op, body, timeoutMs) {
   const cfg = config();
   if (!cfg.botReady) return { status: 503, data: { ok: false, code: "not_configured", error: "The dashboard connection to the bot is not set up yet." } };
@@ -140,8 +131,35 @@ function avatarUrl(user) {
   return "https://cdn.discordapp.com/embed/avatars/" + idx + ".png";
 }
 
+
+const _hits = new Map();
+function clientIp(req) {
+  const h = req.headers || {};
+  const raw = h["x-vercel-forwarded-for"] || h["x-forwarded-for"] || (req.socket && req.socket.remoteAddress) || "unknown";
+  return String(raw).split(",")[0].trim().slice(0, 64) || "unknown";
+}
+function rateLimit(req, res, name, max, windowMs) {
+  try {
+    const now = Date.now();
+    if (_hits.size > 5000) {
+      for (const [k, v] of _hits) if (v.reset <= now) _hits.delete(k);
+      if (_hits.size > 5000) _hits.clear();
+    }
+    const key = name + "|" + clientIp(req);
+    let e = _hits.get(key);
+    if (!e || e.reset <= now) { e = { n: 0, reset: now + windowMs }; _hits.set(key, e); }
+    e.n++;
+    if (e.n > max) {
+      res.setHeader("Retry-After", String(Math.max(1, Math.ceil((e.reset - now) / 1000))));
+      sendJson(res, 429, { ok: false, code: "rate_limit", error: "Too many requests. Please wait a few seconds and try again." });
+      return false;
+    }
+  } catch (err) { /* the limiter must never break the site */ }
+  return true;
+}
+
 module.exports = {
   SESSION_COOKIE, STATE_COOKIE, SESSION_SECONDS,
   config, siteUrl, sign, verify, parseCookies, setCookie, clearCookie,
-  getSession, sendJson, sameOrigin, botCall, avatarUrl,
+  getSession, sendJson, sameOrigin, botCall, avatarUrl, rateLimit,
 };
