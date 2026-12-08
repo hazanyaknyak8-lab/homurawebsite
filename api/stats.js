@@ -2,7 +2,9 @@
 // BOT_STATS_URL = http://YOUR_BOT_IP:9076/api/stats
 module.exports = async (req, res) => {
   try {
-    const r = await fetch(process.env.BOT_STATS_URL, { signal: AbortSignal.timeout(6000), cache: "no-store" });
+    const base = String(process.env.BOT_STATS_URL || "").trim() || (String(process.env.BOT_API_URL || "").trim().replace(/\/+$/, "") + "/api/stats");
+    if (!/^https?:\/\//i.test(base)) throw new Error("not configured");
+    const r = await fetch(base, { signal: AbortSignal.timeout(6000), cache: "no-store" });
     if (!r.ok) throw new Error("HTTP " + r.status);
     const data = await r.json();
     res.setHeader("Cache-Control", "s-maxage=3, stale-while-revalidate=6");
