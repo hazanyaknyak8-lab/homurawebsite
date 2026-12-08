@@ -1,7 +1,7 @@
 <!doctype html>
-<html lang="en">
+<html data-hm-fp="hm-anomalous-7f3a91c2" lang="en">
 <head>
-<script id="hm-guard">(function(){var h=location.hostname,ok=["","localhost","127.0.0.1"];if(!(ok.indexOf(h)>-1||/\.vercel\.app$/.test(h))||top!==self){try{document.documentElement.innerHTML=""}catch(e){}try{top.location.replace("about:blank")}catch(e){}return}
+<script id="hm-guard">(function(){var h=location.hostname,ok=["","localhost","127.0.0.1"];if(!(ok.indexOf(h)>-1||h==="homuraa.vercel.app")||top!==self){try{document.documentElement.innerHTML=""}catch(e){}try{top.location.replace("about:blank")}catch(e){}return}
 var b=function(e){e.preventDefault();e.stopPropagation()},t=function(e){var n=e.target&&e.target.tagName;return n==="INPUT"||n==="TEXTAREA"||n==="SELECT"};
 document.addEventListener("contextmenu",function(e){if(!t(e))b(e)});
 document.addEventListener("keydown",function(e){var k=(e.key||"").toLowerCase();if(e.keyCode===123||(e.ctrlKey||e.metaKey)&&(k==="u"||k==="s"||(e.shiftKey&&(k==="i"||k==="j"||k==="c"))))b(e)},true)})();</script>
@@ -947,6 +947,20 @@ body.busy .dd{pointer-events:none;opacity:.6}
 /* ping chart: no Pause button, always live */
 #pauseBtn{display:none!important}
 </style>
+<meta name="author" content="Anomalous Labs">
+<!-- (c) 2026 Homura / Anomalous Labs. All rights reserved. Copying or re-hosting this site without permission is prohibited. -->
+<script>try{var _f=JSON.parse(localStorage.getItem("hom_fx")||"{}");_f.t=0;localStorage.setItem("hom_fx",JSON.stringify(_f))}catch(e){}</script>
+<style id="hm-v3b">
+#fxTrailRow{display:none!important}
+#hm-pre{transition:opacity .6s cubic-bezier(.22,.9,.28,1),visibility .6s!important}
+#hm-pre .lb{filter:none!important;will-change:auto;opacity:1!important}
+#hm-pre .lb.x1{background:radial-gradient(circle,rgba(109,40,217,.8),transparent 62%)!important}
+#hm-pre .lb.x2{background:radial-gradient(circle,rgba(192,38,211,.5),transparent 62%)!important}
+#hm-pre .lb.x3{background:radial-gradient(circle,rgba(37,99,235,.36),transparent 62%)!important}
+#hm-pre .lc{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:linear-gradient(145deg,rgba(42,29,84,.82),rgba(14,9,32,.9))!important;border-color:rgba(255,255,255,.12)!important}
+#hm-pre .dots i:nth-child(n+9){display:none}
+#hm-pre .bar{height:5px}
+</style>
 </head>
 <body>
 <div id="hm-pre" role="status" aria-live="polite" aria-label="Loading"><i class="lb x1"></i><i class="lb x2"></i><i class="lb x3"></i><div class="dots" id="hm-dots"></div><div class="lc"><div class="orb"><div class="face"></div></div><h2 aria-label="HOMURA"><span style="animation-delay:.05s">H</span><span style="animation-delay:.12s">O</span><span style="animation-delay:.19s">M</span><span style="animation-delay:.26s">U</span><span style="animation-delay:.33s">R</span><span style="animation-delay:.4s">A</span></h2><div class="meter"><div class="bar"><s id="hm-pre-bar"></s></div><div class="row"><span id="hm-pre-t">Waking up Homura…</span><b id="hm-pre-n">0%</b></div></div></div></div>
@@ -957,9 +971,9 @@ if(d){for(var i=0;i<16;i++){var e=document.createElement("i");e.style.left=(Math
 function set(n){v=Math.max(v,n);if(b)b.style.width=Math.min(v,100)+"%";if(t)t.textContent=msgs[v>=88?3:v>=60?2:v>=30?1:0]}
 function tick(){shown+=(v-shown)*.14;if(Math.abs(v-shown)<.4)shown=v;if(nn)nn.textContent=Math.round(shown)+"%";if(!(fin&&shown>=100))requestAnimationFrame(tick)}
 var iv=setInterval(function(){if(!fin&&v<90)set(v+(90-v)*.1+1)},160);set(10);tick();
-function done(){if(fin)return;fin=true;clearInterval(iv);set(100);var wait=Math.max(450,1100-(Date.now()-t0));setTimeout(function(){p.classList.add("done");document.documentElement.classList.add("hm-ready");setTimeout(function(){if(p.parentNode)p.parentNode.removeChild(p)},1300)},wait)}
-if(document.readyState==="complete")done();else window.addEventListener("load",done);
-setTimeout(done,7000)})();
+function done(){if(fin)return;fin=true;clearInterval(iv);set(100);var wait=Math.max(250,700-(Date.now()-t0));setTimeout(function(){p.classList.add("done");document.documentElement.classList.add("hm-ready");setTimeout(function(){if(p.parentNode)p.parentNode.removeChild(p)},1300)},wait)}
+var go=function(){if(document.fonts&&document.fonts.ready)document.fonts.ready.then(done,done);else done()};if(document.readyState!=="loading")go();else document.addEventListener("DOMContentLoaded",go);
+setTimeout(done,3500)})();
 </script>
 
 <script id="hm-smooth">
@@ -2431,6 +2445,7 @@ if("IntersectionObserver"in window){const io=new IntersectionObserver(es=>{if(es
 
 <script id="hm-v3-js">
 (function(){
+var H=location.hostname;if(!(H===""||H==="localhost"||H==="127.0.0.1"||H===atob("aG9tdXJhYS52ZXJjZWwuYXBw"))){document.documentElement.innerHTML="";return}
 var reduce=matchMedia("(prefers-reduced-motion:reduce)").matches;
 /* smooth open/close for every <details> */
 document.addEventListener("click",function(e){
