@@ -5,6 +5,7 @@ const OPS = new Set(["guilds", "guild", "members", "act"]);
 const ID = /^\d{15,21}$/;
 
 module.exports = async (req, res) => {
+  if (!L.rateLimit(req, res, "dash", 120, 60000)) return;
   if (req.method !== "POST") return L.sendJson(res, 405, { ok: false, error: "Use POST." });
   if (!L.sameOrigin(req) || req.headers["x-requested-with"] !== "homura-dashboard")
     return L.sendJson(res, 403, { ok: false, error: "Blocked request." });
