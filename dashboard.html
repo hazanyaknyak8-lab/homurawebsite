@@ -629,6 +629,7 @@ async function openGuild(id){
   const d=await api({op:"guild",guild_id:id});
   if(d.ok){S.st=d.state}else{toast(d.error||"Could not open that server.",true);S.gid=null}
   render();
+  if(d.ok)refreshActivity();
 }
 async function recheck(){
   if(S.busy||!S.gid)return;
@@ -644,7 +645,7 @@ async function act(action,data){
   S.busy=true;document.body.classList.add("busy");
   const d=await api({op:"act",guild_id:S.gid,action,data});
   S.busy=false;document.body.classList.remove("busy");
-  if(d.ok){S.st=d.state;toast("Saved: "+String(d.message||"done").replace(/\*\*/g,""))}
+  if(d.ok){S.st=d.state;toast("Saved: "+String(d.message||"done").replace(/\*\*/g,""));refreshActivity()}
   else toast(d.error||"That did not work.",true);
   render(true);
 }
@@ -709,6 +710,24 @@ function viewGuild(){
   else body=tabOverview(st);
   return '<div class="shell">'+nav+'<div class="shell-main">'+head+'<div class="pane">'+body+'</div></div></div>';
 }
+function auditLine(r,icon){
+  return '<div class="check ok"><span class="ci">'+icon+'</span><span><b>'+esc(r.user.name)+'</b> · '+esc(String(r.note).replace(/\*\*/g,""))+' <span class="fine">· '+esc(new Date(r.ts).toLocaleString([],{dateStyle:"medium",timeStyle:"short"}))+'</span></span></div>';
+}
+function activityRows(n){
+  const a=S.activity;
+  if(a===undefined)return '<p class="sub" style="margin:0">Loading…</p>';
+  if(a===null)return '<p class="sub" style="margin:0">Could not load recent activity.</p>';
+  if(!a.length)return '<p class="sub" style="margin:0">No changes yet.</p>';
+  return a.slice(0,n).map(r=>auditLine(r,I.list)).join("");
+}
+async function refreshActivity(){
+  if(!S.st||!S.st.canEdit||!S.gid)return;
+  const gid=S.gid;
+  const d=await api({op:"audit",guild_id:gid});
+  if(gid!==S.gid)return;
+  S.activity=d.ok?(d.entries||[]):null;
+  render(true);
+}
 function tabAudit(){
   const a=S.audit;
   let h='<div class="sec"><div class="card"><div class="row"><div class="t"><b>Audit logs</b><span>Every change made from this dashboard, newest first. The last 500 are kept for each server.</span></div><button type="button" class="btn sm ghost" data-go="audit">Refresh</button></div></div></div>';
@@ -754,6 +773,9 @@ function tabOverview(st){
   checks.push(st.bot.banMembers?[1,"Homura can ban members."]:[0,"Homura is missing Ban Members, so the ban punishment will not work."]);
   if(an&&an.setupDone)checks.push(an.logChannelOk?[1,"Antinuke has a working log channel."]:[0,"No working log channel for Antinuke. Pick one in the Antinuke tab."]);
   if(ar&&ar.premium)checks.push(ar.raidModeUntil?[0,"Raid mode is ON right now. New joins are being blocked."]:[1,"Raid mode is off, so new members can join."]);
+  if(st.automod){checks.push(st.automod.status?[1,"AutoMod is on."]:[0,"AutoMod is off. Turn it on in the AutoMod tab."]);
+    if(st.automod.status)checks.push(st.automod.logChannelOk?[1,"AutoMod has a working log channel."]:[0,"AutoMod has no working log channel. Pick one in the AutoMod tab."]);}
+  checks.push(st.bot.manageRoles?[1,"Homura can manage roles."]:[0,"Homura is missing Manage Roles, so some protection actions will fail."]);
   const bad=checks.filter(c=>!c[0]).length;
   const wlN=an?an.whitelistUsers.length+an.whitelistRoles.length:0;
   let h='<div class="stg">'+guide(st);
@@ -765,6 +787,11 @@ function tabOverview(st){
    +'<div class="card"><span class="si">'+I.users+'</span><b>'+wlN+'</b><span class="l">Whitelisted (Antinuke)</span></div></div>';
   h+='<div><div class="sechead"><h2>Health check</h2>'+(bad?'<span class="pill bad">'+bad+' need'+(bad===1?"s":"")+' attention</span>':'<span class="pill good">All good</span>')+'</div><div class="card checks">'
    +checks.map(c=>'<div class="check '+(c[0]?"ok":"no")+'"><span class="ci">'+(c[0]?I.check:I.alert)+'</span><span>'+esc(c[1])+'</span></div>').join("")+'</div></div>';
+  if(st.isOwner){h+='<div><div class="sechead"><h2>Quick setup</h2><span class="fine">Turn on a full set of protection in one click</span></div><div class="card">'
+    +'<div class="row"><div class="t"><b>Basic</b><span>AutoMod: spam, invites, mass mention, NSFW links, blacklist. Antinuke: all modules, kick.</span></div><button type="button" class="btn sm" data-preset="basic">Apply</button></div>'
+    +'<div class="row"><div class="t"><b>Strict</b><span>AutoMod: every module, kick. Antinuke: all modules, ban. Anti-Raid on.</span></div><button type="button" class="btn sm" data-preset="strict">Apply</button></div>'
+    +'</div></div>';}
+  if(st.canEdit){h+='<div><div class="sechead"><h2>Recent activity</h2><span class="fine">Last 5 changes</span></div><div class="card checks">'+activityRows(5)+'</div></div>';}
   h+='<p class="fine" style="margin:18px 2px 0">Every change you make here is also posted in your log channel, so your team can see it.</p></div>';
   return h;
 }
@@ -895,13 +922,16 @@ document.addEventListener("click",async e=>{
   if(t.classList.contains("sw")&&!t.disabled){
     const on=t.getAttribute("aria-checked")!=="true";
     t.setAttribute("aria-checked",String(on));
-    if(d.a==="an.toggle"||d.a==="ar.toggle"||d.a==="ar.autolock"||d.a==="am.toggle")return act(d.a,{on});
-    if(d.a==="am.filter")return act(d.a,{key:d.k,on});
-    if(d.a==="an.module"||d.a==="ar.module")return act(d.a,{key:d.k,on});
+    const danger=!on&&["an.toggle","ar.toggle","am.toggle","an.module","ar.module","am.filter"].includes(d.a);
+    if(danger&&!await ask("Turn this off?","Protection in this area will stop until you turn it back on.","Turn off")){t.setAttribute("aria-checked","true");return}
+    if(d.a==="an.toggle"||d.a==="ar.toggle"||d.a==="ar.autolock"||d.a==="am.toggle")return act(d.a,{on,confirm:danger});
+    if(d.a==="am.filter")return act(d.a,{key:d.k,on,confirm:danger});
+    if(d.a==="an.module"||d.a==="ar.module")return act(d.a,{key:d.k,on,confirm:danger});
     if(d.wlset)return act("an.wl.set",{kind:d.kind,id:d.id,key:d.wlset,on});
   }
   if(d.amadd!==undefined&&!t.disabled){const w=(($("#amWord")||{}).value||"").trim();if(!w){toast("Type a word first.",true);return}return act("am.word.add",{word:w})}
   if(d.amwrm!==undefined&&!t.disabled){if(!await ask("Remove word?","Messages with this word will no longer be caught.","Remove"))return;return act("am.word.remove",{word:d.amwrm})}
+  if(d.preset){if(!await ask("Apply "+d.preset+" setup?","This changes AutoMod and Antinuke settings for this server. You can change anything again later.","Apply"))return;return act("preset.apply",{name:d.preset,confirm:true})}
   if(d.raid==="on"){const v=parseInt(($("#raidMins")||{}).value,10);return act("ar.raidmode",{on:true,minutes:Number.isFinite(v)?v:10})}
   if(d.raid==="off")return act("ar.raidmode",{on:false});
   if(d.wlall!==undefined&&!t.disabled)return act("an.wl.set",{kind:d.kind,id:d.id,key:"all",on:d.wlall==="1"});
