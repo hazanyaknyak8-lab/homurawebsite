@@ -294,6 +294,16 @@ select:focus,input:focus{border-color:var(--accent-2)!important;box-shadow:0 0 0
 .stg>*{animation:rise .6s var(--ease) both}.stg>*:nth-child(2){animation-delay:.06s}.stg>*:nth-child(3){animation-delay:.12s}.stg>*:nth-child(4){animation-delay:.18s}.stg>*:nth-child(5){animation-delay:.24s}.stg>*:nth-child(n+6){animation-delay:.3s}
 @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 footer{border-top:1px solid var(--line-soft);background:linear-gradient(transparent,rgba(124,58,237,.06))}
+
+/* sidebar layout */
+.shell{display:grid;gap:22px;align-items:start}
+.shell-main{min-width:0}
+.tabs.side{display:flex;flex-direction:column;gap:4px;width:100%;overflow:visible;margin:0;background:transparent;border:0;padding:0}
+.tabs.side .tab{justify-content:flex-start;width:100%;border-radius:12px;padding:10px 14px}
+.tabs.side .tab[aria-selected=true]{background:linear-gradient(135deg,rgba(139,92,246,.4),rgba(192,38,211,.22));box-shadow:inset 0 0 0 1px rgba(183,156,255,.4)}
+.tabs.side .tab-ind{display:none}
+@media (min-width:900px){.shell{grid-template-columns:220px minmax(0,1fr)}.tabs.side{position:sticky;top:20px}}
+@media (max-width:899px){.tabs.side{flex-direction:row;width:auto;overflow-x:auto;background:var(--surface);border:1px solid var(--line-soft);border-radius:16px;padding:4px;margin:0 0 16px}.tabs.side .tab{width:auto}}
 </style>
 <style id="hm-pre-css">
 #hm-pre{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;overflow:hidden;background:#05030b;color:#efeafd;transition:opacity .9s cubic-bezier(.22,.9,.28,1) .15s,visibility .9s .15s}
@@ -615,7 +625,7 @@ async function loadGuilds(){
   render();
 }
 async function openGuild(id){
-  S.gid=id;S.st=null;S.tab="overview";render();
+  S.gid=id;S.st=null;S.tab="overview";S.audit=null;render();
   const d=await api({op:"guild",guild_id:id});
   if(d.ok){S.st=d.state}else{toast(d.error||"Could not open that server.",true);S.gid=null}
   render();
@@ -681,18 +691,38 @@ function viewGuild(){
   const st=S.st,back='<button class="btn ghost sm" data-go="guilds">'+I.back+'All servers</button>';
   if(!st){const gg=(S.guilds||[]).find(x=>x.id===S.gid)||{};return back+'<div class="card cmini">'+dial(92,"dg2")+'<div><h2>Connecting to '+esc(gg.name||"your server")+'</h2><p>Reading settings and checking your permissions…</p></div></div>';}
   const ro=!st.canEdit,an=st.antinuke,ar=st.antiraid,g=st.guild;
-  let h=back+'<div class="card ghead">'+srvIcon(g)+'<div style="min-width:0"><h1>'+esc(g.name)+'</h1><div class="meta">'+lvlPill(st.level)+'<span class="fine">'+Number(g.members).toLocaleString()+' members</span></div></div></div>';
-  if(ro)h+='<div class="banner warn">View only. You have Administrator or Manage Server here, but only the server owner or an extra owner can change Homura\'s security settings.</div>';
-  const tabs=[["overview","Overview",I.grid],["antinuke","Antinuke",I.shield],["antiraid","Anti-Raid",I.raid],["whitelist","Whitelist",I.list]];if(st.isOwner)tabs.push(["owners","Extra owners",I.key]);
-  h+='<div class="tabs" role="tablist"><span class="tab-ind" aria-hidden="true"></span>'+tabs.map(t=>'<button class="tab" role="tab" data-tab="'+t[0]+'" aria-selected="'+(S.tab===t[0])+'">'+t[2]+t[1]+'</button>').join("")+'</div>';
+  let head='<div class="card ghead">'+srvIcon(g)+'<div style="min-width:0"><h1>'+esc(g.name)+'</h1><div class="meta">'+lvlPill(st.level)+'<span class="fine">'+Number(g.members).toLocaleString()+' members</span></div></div></div>';
+  if(ro)head+='<div class="banner warn">View only. You have Administrator or Manage Server here, but only the server owner or an extra owner can change Homura\'s security settings.</div>';
+  const tabs=[["overview","Overview",I.grid],["antinuke","Antinuke",I.shield],["antiraid","Anti-Raid",I.raid],["automod","AutoMod",I.alert],["whitelist","Whitelist",I.list]];
+  if(st.isOwner)tabs.push(["owners","Extra owners",I.key]);
+  if(st.canEdit)tabs.push(["audit","Audit logs",I.list]);
+  const nav='<nav class="tabs side" role="tablist" aria-label="Sections"><button class="tab" role="tab" data-go="guilds">'+I.back+'All servers</button>'
+    +tabs.map(t=>'<button class="tab" role="tab" data-tab="'+t[0]+'" aria-selected="'+(S.tab===t[0])+'">'+t[2]+t[1]+'</button>').join("")+'</nav>';
   const dis=ro;
-  h+='<div class="pane">';
-  if(S.tab==="overview")h+=tabOverview(st);
-  else if(S.tab==="antinuke")h+=tabNuke(st,an,dis);
-  else if(S.tab==="antiraid")h+=tabRaid(st,ar,ro,dis);
-  else if(S.tab==="whitelist")h+=tabWl(st,an,ar,ro,dis);
-  else if(S.tab==="owners"&&st.isOwner)h+=tabOwners(st,an,dis);
-  return h+'</div>';
+  let body;
+  if(S.tab==="antinuke")body=tabNuke(st,an,dis);
+  else if(S.tab==="antiraid")body=tabRaid(st,ar,ro,dis);
+  else if(S.tab==="automod")body=tabMod(st,st.automod,dis);
+  else if(S.tab==="whitelist")body=tabWl(st,an,ar,ro,dis);
+  else if(S.tab==="owners"&&st.isOwner)body=tabOwners(st,an,dis);
+  else if(S.tab==="audit"&&st.canEdit)body=tabAudit();
+  else body=tabOverview(st);
+  return '<div class="shell">'+nav+'<div class="shell-main">'+head+'<div class="pane">'+body+'</div></div></div>';
+}
+function tabAudit(){
+  const a=S.audit;
+  let h='<div class="sec"><div class="card"><div class="row"><div class="t"><b>Audit logs</b><span>Every change made from this dashboard, newest first. The last 500 are kept for each server.</span></div><button type="button" class="btn sm ghost" data-go="audit">Refresh</button></div></div></div>';
+  if(!a||a.loading)h+='<div class="sec"><div class="card"><p class="sub" style="margin:0">Loading…</p></div></div>';
+  else if(a.err)h+='<div class="banner bad">'+esc(a.err)+'</div>';
+  else if(!a.rows.length)h+='<div class="sec"><div class="card"><p class="sub" style="margin:0">No changes yet.</p></div></div>';
+  else h+='<div class="sec"><div class="card">'+a.rows.map(r=>'<div class="row"><div class="t"><b>'+esc(r.user.name)+'</b><span>'+esc(String(r.note).replace(/\*\*/g,""))+'</span></div><span class="fine">'+esc(new Date(r.ts).toLocaleString([],{dateStyle:"medium",timeStyle:"short"}))+'</span></div>').join("")+'</div></div>';
+  return '<div class="stg">'+h+'</div>';
+}
+async function loadAudit(){
+  S.tab="audit";S.audit={loading:true,rows:[],err:null};render();
+  const d=await api({op:"audit",guild_id:S.gid});
+  S.audit=d.ok?{loading:false,rows:d.entries||[],err:null}:{loading:false,rows:[],err:d.error||"Could not load the audit log."};
+  render();
 }
 function guide(st){
   const an=st.antinuke,ro=!st.canEdit;if(!an)return"";
@@ -749,6 +779,21 @@ function tabNuke(st,an,dis){
     h+='<div class="sec"><h2>'+esc(gr.name)+'</h2><div class="card">'+gr.keys.map(k=>{const m=an.modules[k];if(!m)return"";return '<div class="row"><div class="t"><b>'+esc(m.label)+'</b></div><select data-sel="an.punish" data-k="'+esc(k)+'" aria-label="Punishment for '+esc(m.label)+'"'+(dis?" disabled":"")+'>'+opts(an.punishments,m.punish)+'</select>'+sw(m.on,'data-a="an.module" data-k="'+esc(k)+'" aria-label="'+esc(m.label)+'"',dis)+'</div>'}).join("")+'</div></div>';
   });
   return h+'</div></div>';
+}
+function tabMod(st,am,dis){
+  if(!am)return '<div class="banner bad">AutoMod is not available right now.</div>';
+  const top='<div class="sec"><div class="card"><div class="row"><div class="t"><b>AutoMod</b><span>Master switch. Settings are kept when it is off.</span></div>'+sw(am.status,'data-a="am.toggle" aria-label="AutoMod"',dis)+'</div>'
+   +'<div class="row"><div class="t"><b>Log channel</b><span>Where AutoMod reports what it caught.</span></div>'+chanSel(st,am.logChannel,'data-sel="am.log" aria-label="AutoMod log channel"',dis)+'</div>'
+   +'<div class="row"><div class="t"><b>Punishment for everything</b><span>Set one punishment for all modules at once.</span></div><select data-sel="am.punish.all" aria-label="Punishment for everything"'+(dis?" disabled":"")+'><option value="">Choose…</option>'+opts(am.punishments,"")+'</select></div>'
+   +'</div></div>';
+  const mods='<div class="sec"><h2>Modules</h2><div class="card">'+am.filters.map(f=>'<div class="row"><div class="t"><b>'+esc(f.name)+'</b></div>'
+   +(f.fixed?'<span class="fine">Fixed punishment</span>':'<select data-sel="am.punish" data-k="'+esc(f.name)+'" aria-label="Punishment for '+esc(f.name)+'"'+(dis?" disabled":"")+'>'+opts(am.punishments,f.punish)+'</select>')
+   +sw(f.on,'data-a="am.filter" data-k="'+esc(f.name)+'" aria-label="'+esc(f.name)+'"',dis)+'</div>').join("")+'</div></div>';
+  const words='<div class="sec"><h2>Blacklisted words</h2><div class="card"><p class="sub" style="margin:0 0 12px">Messages with these words are caught by the Blacklist Word module.</p>'
+   +'<div class="flex"><input id="amWord" maxlength="40" placeholder="Add a word" aria-label="Word to blacklist"'+(dis?" disabled":"")+'><button type="button" class="btn sm" data-amadd="1"'+(dis?" disabled":"")+'>Add</button></div>'
+   +(am.words.length?'<div class="flex" style="flex-wrap:wrap;gap:8px;margin-top:12px">'+am.words.map(w=>'<span class="pill">'+esc(w)+'<button type="button" class="btn sm ghost" data-amwrm="'+esc(w)+'" aria-label="Remove '+esc(w)+'"'+(dis?" disabled":"")+'>×</button></span>').join("")+'</div>':'<p class="fine" style="margin-top:12px">No blacklisted words yet.</p>')
+   +'</div></div>';
+  return '<div class="stg">'+top+mods+words+'</div>';
 }
 function tabRaid(st,ar,ro,dis){
   if(!ar)return '<div class="banner bad">Anti-Raid is not available right now.</div>';
@@ -844,15 +889,19 @@ document.addEventListener("click",async e=>{
   if(d.open)return openGuild(d.open);
   if(d.go==="guilds"){S.gid=null;S.st=null;return render()}
   if(d.go==="reload")return loadGuilds();
+  if(d.go==="audit")return loadAudit();
   if(d.go==="logout"){await api0("/api/auth/logout");S.me=null;S.guilds=null;S.gid=null;S.st=null;S.meInfo.loggedIn=false;return render()}
-  if(d.tab){if(S.tab===d.tab)return;S.tab=d.tab;return render()}
+  if(d.tab){if(S.tab===d.tab)return;S.tab=d.tab;if(d.tab==="audit")return loadAudit();return render()}
   if(t.classList.contains("sw")&&!t.disabled){
     const on=t.getAttribute("aria-checked")!=="true";
     t.setAttribute("aria-checked",String(on));
-    if(d.a==="an.toggle"||d.a==="ar.toggle"||d.a==="ar.autolock")return act(d.a,{on});
+    if(d.a==="an.toggle"||d.a==="ar.toggle"||d.a==="ar.autolock"||d.a==="am.toggle")return act(d.a,{on});
+    if(d.a==="am.filter")return act(d.a,{key:d.k,on});
     if(d.a==="an.module"||d.a==="ar.module")return act(d.a,{key:d.k,on});
     if(d.wlset)return act("an.wl.set",{kind:d.kind,id:d.id,key:d.wlset,on});
   }
+  if(d.amadd!==undefined&&!t.disabled){const w=(($("#amWord")||{}).value||"").trim();if(!w){toast("Type a word first.",true);return}return act("am.word.add",{word:w})}
+  if(d.amwrm!==undefined&&!t.disabled){if(!await ask("Remove word?","Messages with this word will no longer be caught.","Remove"))return;return act("am.word.remove",{word:d.amwrm})}
   if(d.raid==="on"){const v=parseInt(($("#raidMins")||{}).value,10);return act("ar.raidmode",{on:true,minutes:Number.isFinite(v)?v:10})}
   if(d.raid==="off")return act("ar.raidmode",{on:false});
   if(d.wlall!==undefined&&!t.disabled)return act("an.wl.set",{kind:d.kind,id:d.id,key:"all",on:d.wlall==="1"});
@@ -868,6 +917,9 @@ document.addEventListener("click",async e=>{
 document.addEventListener("change",async e=>{
   const t=e.target,d=t.dataset;
   if(d.sel==="an.log"||d.sel==="ar.log")return act(d.sel,{channel_id:t.value||null});
+  if(d.sel==="am.log")return act("am.log",{channel_id:t.value||null});
+  if(d.sel==="am.punish.all"){if(!t.value)return;if(!await ask("Change every AutoMod punishment?","This sets \""+t.value+"\" for EVERY AutoMod module.","Apply to all")){t.value="";return}return act("am.punish",{key:"all",value:t.value})}
+  if(d.sel==="am.punish")return act("am.punish",{key:d.k,value:t.value});
   if(d.sel==="an.punish.all"){if(!t.value)return;if(!await ask("Change every punishment?","This sets \""+t.value+"\" for EVERY Antinuke module.","Apply to all")){t.value="";return}return act("an.punish",{key:"all",value:t.value})}
   if(d.sel==="an.punish")return act("an.punish",{key:d.k,value:t.value});
   if(d.sel==="ar.action")return act("ar.action",{kind:d.k,value:t.value});
