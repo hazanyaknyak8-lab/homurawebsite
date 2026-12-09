@@ -1,7 +1,7 @@
 // The only door from the website to the bot. The browser never sends a user id: it comes from the signed login cookie.
 const L = require("./_lib");
 
-const OPS = new Set(["guilds", "guild", "members", "act"]);
+const OPS = new Set(["guilds", "guild", "members", "act", "audit"]);
 const ID = /^\d{15,21}$/;
 
 module.exports = async (req, res) => {
