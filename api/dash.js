@@ -1,7 +1,7 @@
 // The only door from the website to the bot. The browser never sends a user id: it comes from the signed login cookie.
 const L = require("./_lib");
 
-const OPS = new Set(["guilds", "guild", "members", "act", "audit"]);
+const OPS = new Set(["guilds", "guild", "members", "act", "audit", "profile"]);
 const ID = /^\d{15,21}$/;
 
 module.exports = async (req, res) => {
@@ -24,6 +24,10 @@ module.exports = async (req, res) => {
     if (!ID.test(String(b.guild_id || ""))) return L.sendJson(res, 400, { ok: false, error: "Pick a server first." });
     out.guild_id = String(b.guild_id);
     if (op === "members") out.q = String(b.q || "").slice(0, 40);
+    if (op === "profile") {
+      if (!ID.test(String(b.target_id || ""))) return L.sendJson(res, 400, { ok: false, error: "Pick a user first." });
+      out.target = String(b.target_id);
+    }
     if (op === "act") {
       out.action = String(b.action || "").slice(0, 40);
       out.data = b.data && typeof b.data === "object" && !Array.isArray(b.data) ? b.data : {};
