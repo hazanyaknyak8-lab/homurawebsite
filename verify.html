@@ -165,7 +165,12 @@ async function api(op,extra){
   try{
     const r=await fetch("/api/verify",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","X-Requested-With":"homura-verify"},body:JSON.stringify(Object.assign({op,guild_id:GID},extra||{}))});
     let d=null;try{d=await r.json()}catch(e){}
-    if(!d)d={ok:false,error:"The server sent an unreadable answer. Please try again."};
+    if(!d){
+      const st=r.status;
+      d={ok:false,error:st===404?"The verification service is not installed on this website yet. The site owner must upload api/verify.js and redeploy. (HTTP 404)"
+        :st>=500?"The website had a problem while checking you (HTTP "+st+"). The site owner can look at the Vercel function logs for api/verify."
+        :"The server sent an unreadable answer (HTTP "+st+"). Please try again."};
+    }
     d._status=r.status;
     if(r.status===401&&d.code==="login"){S.me=null;S.phase="login"}
     return d;
