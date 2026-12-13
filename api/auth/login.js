@@ -17,7 +17,7 @@ module.exports = async (req, res) => {
     response_type: "code",
     scope: "identify guilds",
     state,
-    prompt: "none",
+    prompt: next ? "consent" : "none",   // verify flow: always show the Authorize screen (can switch account)
   });
   res.statusCode = 302;
   res.setHeader("Cache-Control", "no-store");
