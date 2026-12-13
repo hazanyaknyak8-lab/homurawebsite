@@ -159,6 +159,7 @@ const q=new URLSearchParams(location.search);
 let GID=q.get("g")||"";
 if(!/^\d{15,21}$/.test(GID)){const m=location.pathname.match(/\/verify\/(\d{15,21})/);GID=m?m[1]:""}
 const S={phase:"loading",me:null,meInfo:null,info:null,ch:null,busy:false,err:"",note:"",loginErr:q.get("error")||"",lockUntil:0,ready:0,poll:0,tick:0};
+try{localStorage.removeItem("hm_vnext")}catch(e){}
 if(S.loginErr)try{history.replaceState(null,"",location.pathname+(GID?"?g="+GID:""))}catch(e){}
 
 async function api(op,extra){
@@ -398,7 +399,10 @@ async function submit(){
 document.addEventListener("click",async e=>{
   const t=e.target.closest("[data-a]");if(!t)return;
   const a=t.dataset.a;
-  if(a==="connect"){t.classList.add("loading");return}
+  if(a==="connect"){
+    try{localStorage.setItem("hm_vnext",JSON.stringify({u:"/verify.html?g="+GID,t:Date.now()}))}catch(x){}
+    t.classList.add("loading");return
+  }
   if(a==="submit"){e.preventDefault();return submit()}
   if(a==="retry")return boot();
   if(a==="newcode"){
