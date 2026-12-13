@@ -2,6 +2,7 @@ const crypto = require("crypto");
 
 const SESSION_COOKIE = "hm_session";
 const STATE_COOKIE = "hm_state";
+const NEXT_COOKIE = "hm_next";
 const SESSION_SECONDS = 60 * 60 * 24 * 3; // stay logged in for 3 days
 const DEFAULT_CLIENT_ID = "1566651036003868752";
 
@@ -20,6 +21,12 @@ function config() {
   c.loginReady = !!(c.clientSecret && c.sessionSecret.length >= 32);
   c.botReady = !!(c.botSecret && /^https?:\/\//i.test(c.botUrl));
   return c;
+}
+
+// Where to send someone after the Discord login. Only our own verify page is allowed (no open redirect).
+function safeNext(v) {
+  v = String(v || "");
+  return /^\/verify\.html\?g=\d{15,21}$/.test(v) ? v : "";
 }
 
 function siteUrl(req, cfg) {
@@ -159,7 +166,7 @@ function rateLimit(req, res, name, max, windowMs) {
 }
 
 module.exports = {
-  SESSION_COOKIE, STATE_COOKIE, SESSION_SECONDS,
+  SESSION_COOKIE, STATE_COOKIE, NEXT_COOKIE, SESSION_SECONDS, safeNext,
   config, siteUrl, sign, verify, parseCookies, setCookie, clearCookie,
   getSession, sendJson, sameOrigin, botCall, avatarUrl, rateLimit,
 };
