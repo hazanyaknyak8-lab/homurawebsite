@@ -2,3 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /dashboard.html
 Disallow: /api/
+Sitemap: https://homuraa.vercel.app/sitemap.xml
