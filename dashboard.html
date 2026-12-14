@@ -546,6 +546,13 @@ textarea[disabled]{opacity:.5}
 .vfin{min-width:200px}
 .vflist{margin:8px 0 0;padding-left:20px;display:grid;gap:4px}
 .vflink{max-width:100%}.vflink>span:first-child{overflow:auto;white-space:nowrap;max-width:min(52vw,420px);padding:6px 0}
+.vfcheck{list-style:none;margin:10px 0 16px;padding:0;display:grid;gap:9px}
+.vfcheck li{display:flex;align-items:center;gap:10px;color:var(--muted)}
+.vfcheck li::before{content:"";width:20px;height:20px;border-radius:50%;flex:none;border:1px solid rgba(251,113,133,.45);background:rgba(251,113,133,.12)}
+.vfcheck li.ok{color:var(--text)}
+.vfcheck li.ok::before{border-color:rgba(52,211,153,.55);background:rgba(52,211,153,.18) center/12px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2334d399' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E")}
+.vfstart h2{margin:0 0 6px}
+.vfadv{margin-top:6px}.vfadv>summary{padding:14px 18px;background:var(--surface);border:1px solid var(--line-soft);border-radius:16px}
 .req{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line-soft);flex-wrap:wrap}.req:first-child{border-top:0}
 .req img,.req .av{width:38px;height:38px;border-radius:50%;background:var(--line);object-fit:cover;flex:none}
 .req .t{flex:1;min-width:140px}.req .t b{display:block;font-weight:600}.req .t span{color:var(--dim);font-size:13px}
@@ -1031,50 +1038,68 @@ function tabVerify(st,v){
    +'<div class="card"><span class="si">'+I.grid+'</span><b>'+esc(cur?(VFNAME[cur.key]||cur.label):"Not chosen")+'</b><span class="l">Method</span></div>'
    +'<div class="card"><span class="si">'+I.users+'</span><b>'+Number(v.count||0).toLocaleString()+'</b><span class="l">Verified members</span></div></div>';
   h+='<div class="sec"><div class="card"><div class="row"><div class="t"><b>Verification</b><span>'+(v.enabled?"Members can verify on the website right now.":"Turned off. Nobody can verify until you turn it back on.")+'</span></div>'+sw(v.enabled,'data-vfsw="enabled" aria-label="Verification"',dis)+'</div></div></div>';
+  const setupDone=!!(v.verifiedRole&&v.channel&&v.mode);
+  if(!setupDone){
+    h+='<div class="sec"><div class="card vfstart"><h2>Set up verification in one click</h2><p class="sub">Pick how strict you want it. Homura creates the roles and channels, posts the panel with the Verify Me button and turns the website on. Nothing is deleted, and you can change everything later.</p><div class="mgrid">'
+     +(v.presets||[]).map(p=>'<button type="button" class="mcard" data-vfpreset="'+esc(p.key)+'"'+(dis?' disabled':'')+'><b>'+esc(p.label)+(p.key==="standard"?'<span class="pill good" style="flex:none">Best</span>':'')+'</b><span>'+esc(p.desc)+'</span></button>').join("")+'</div></div></div>';
+  }else{
+    const steps=[[v.verifiedRole,"Verified role chosen"],[v.channel,"Verify channel chosen"],[v.enabled,"Verification turned on"],[v.web||v.mode==="slider","Panel button opens the website"],[v.panelPosted,"Panel posted in Discord"]];
+    if(steps.some(x=>!x[0]))h+='<div class="sec"><div class="card"><h2 style="margin:0 0 4px">Almost done</h2><ul class="vfcheck">'+steps.map(x=>'<li class="'+(x[0]?'ok':'no')+'">'+esc(x[1])+'</li>').join("")+'</ul><button type="button" class="btn" data-vffinish="1"'+(dis?' disabled':'')+'>Finish setup</button></div></div>';
+  }
   if(v.problems&&v.problems.length)h+='<div class="banner warn"><b>Fix these so verification works</b><ul class="vflist">'+v.problems.map(p=>'<li>'+esc(p)+'</li>').join("")+'</ul></div>';
   if(v.pending&&v.pending.length){
     h+='<div class="sec"><div class="sechead"><h2>Waiting for you</h2><span class="pill bad">'+v.pending.length+' request'+(v.pending.length===1?"":"s")+'</span></div><div class="card">'
      +v.pending.map(p=>'<div class="req">'+(safeImg(p.avatar)?'<img alt="" src="'+esc(p.avatar)+'">':'<span class="av"></span>')+'<div class="t"><b>'+esc(p.name)+'</b><span>'+(p.inGuild?(p.createdAt?'Account created '+esc(new Date(p.createdAt).toLocaleDateString([],{dateStyle:"medium"})):'In the server'):'Left the server')+'</span></div>'
        +'<button type="button" class="btn sm" data-vfrev="approve" data-id="'+esc(p.id)+'"'+(p.inGuild?'':' disabled')+'>Approve</button><button type="button" class="btn sm danger" data-vfrev="deny" data-id="'+esc(p.id)+'">Deny</button></div>').join("")+'</div></div>';
   }
-  h+='<div class="sec"><h2>Verification link</h2><p class="sub">Members open this link, log in with Discord and finish the check. Put it in your rules channel, a pinned message, or use the panel button below.</p><div class="card"><div class="flex"><span class="cmd vflink"><span>'+esc(v.link)+'</span><button type="button" class="btn sm ghost" data-copy="'+esc(v.link)+'">Copy</button></span><a class="btn sm ghost" href="'+esc(v.link)+'" target="_blank" rel="noopener">Preview</a></div></div></div>';
+  if(v.recent&&v.recent.length)h+='<div class="sec"><h2>Recent verifications</h2><div class="card">'+v.recent.map(r=>'<div class="req"><div class="t"><b>'+esc(r.name)+'</b><span>'+esc(r.via)+' &middot; '+esc(new Date(r.t).toLocaleString([],{dateStyle:"medium",timeStyle:"short"}))+'</span></div></div>').join("")+'</div></div>';
+  let main="";
+  main+='<div class="sec"><h2>Verification link</h2><p class="sub">Members open this link, log in with Discord and finish the check. Put it in your rules channel, a pinned message, or use the panel button below.</p><div class="card"><div class="flex"><span class="cmd vflink"><span>'+esc(v.link)+'</span><button type="button" class="btn sm ghost" data-copy="'+esc(v.link)+'">Copy</button></span><a class="btn sm ghost" href="'+esc(v.link)+'" target="_blank" rel="noopener">Preview</a></div></div></div>';
   const modes=v.modes.filter(m=>m.key!=="reaction"||v.mode==="reaction");
-  h+='<div class="sec"><h2>How should members verify?</h2><p class="sub">You choose. The website follows your choice right away.</p><div class="mgrid">'+modes.map(m=>{const on=v.mode===m.key;return '<button type="button" class="mcard'+(on?' on':'')+'" data-vfmode="'+esc(m.key)+'" aria-pressed="'+on+'"'+(dis?' disabled':'')+'><b>'+esc(VFNAME[m.key]||m.label)+'</b><span>'+esc(VFDESC[m.key]||m.desc)+'</span></button>'}).join("")+'</div></div>';
+  main+='<div class="sec"><h2>How should members verify?</h2><p class="sub">You choose. The website follows your choice right away.</p><div class="mgrid">'+modes.map(m=>{const on=v.mode===m.key;return '<button type="button" class="mcard'+(on?' on':'')+'" data-vfmode="'+esc(m.key)+'" aria-pressed="'+on+'"'+(dis?' disabled':'')+'><b>'+esc(VFNAME[m.key]||m.label)+'</b><span>'+esc(VFDESC[m.key]||m.desc)+'</span></button>'}).join("")+'</div></div>';
   let opt="",optTitle="Method settings";
   if(v.mode==="chat"){optTitle="Secret word";opt=vfField("Secret word","Members type this word on the website. Tell them where to find it, for example in your rules.",vfIn("word",v.word,"For example: homura",50,dis))
     +'<div class="row"><div class="t"><b>Match capital letters</b><span>When on, Homura and homura count as different words.</span></div>'+sw(v.caseSensitive,'data-vfsw="case_sensitive" aria-label="Match capital letters"',dis)+'</div>'}
   else if(v.mode==="question"){optTitle="Your question";opt=vfField("Question","Shown to every member. Keep it easy for people who read your server.",vfIn("question",v.question,"For example: What color is our logo?",100,dis))
     +vfField("Accepted answers","One answer per line. Capital letters do not matter.",vfTa("answers",(v.answers||[]).join("\n"),"purple\nviolet",1200,dis,3))}
   else if(v.mode==="rules"){optTitle="Your rules";opt=vfField("Rules text","Members read this and tick a box to accept. **bold** works.",vfTa("rules_text",v.rulesText,"1. Be kind\n2. No spam\n3. Follow Discord's rules",1500,dis,6))}
-  if(opt)h+='<div class="sec"><h2>'+optTitle+'</h2><div class="card">'+opt+'<p class="fine" style="margin:6px 0 12px">Saves when you click outside the box.</p></div></div>';
-  h+='<div class="sec"><h2>Roles and channels</h2><div class="card">'
+  if(opt)main+='<div class="sec"><h2>'+optTitle+'</h2><div class="card">'+opt+'<p class="fine" style="margin:6px 0 12px">Saves when you click outside the box.</p></div></div>';
+  if(setupDone)h+=main;
+  let adv="";
+  adv+='<div class="sec"><h2>Roles and channels</h2><div class="card">'
    +'<div class="row"><div class="t"><b>Verified role</b><span>Given to members when they pass.</span></div>'+roleSel(st,v.verifiedRole,'data-vf="verified_role_id" aria-label="Verified role"',dis,"Pick a role")+'</div>'
    +'<div class="row"><div class="t"><b>Unverified role</b><span>Optional. Given when someone joins and taken away when they verify, so you can hide your channels from it.</span></div>'+roleSel(st,v.unverifiedRole,'data-vf="unverified_role_id" aria-label="Unverified role"',dis,"None")+'</div>'
    +'<div class="row"><div class="t"><b>Verify channel</b><span>Where the Discord panel is posted.</span></div>'+chanSel(st,v.channel,'data-vf="channel_id" aria-label="Verify channel"',dis)+'</div>'
    +'<div class="row"><div class="t"><b>Log channel</b><span>Staff only. Every verification and access request is posted here.</span></div>'+chanSel(st,v.logChannel,'data-vf="log_channel_id" aria-label="Verification log channel"',dis)+'</div>'
    +'</div><p class="fine" style="margin:8px 2px 0">Homura\'s own role must be above these roles in Server Settings, Roles.</p></div>';
-  h+='<div class="sec"><h2>Safety</h2><div class="card">'
+  adv+='<div class="sec"><h2>Safety</h2><div class="card">'
    +'<div class="row"><div class="t"><b>Minimum account age</b><span>Block brand new Discord accounts. Days, 0 means no limit.</span></div>'+vfNum("min_account_days",v.minAccountDays,365,dis,"Minimum account age in days")+'</div>'
    +'<div class="row"><div class="t"><b>Wrong tries before action</b><span>0 means never. Members are also paused for a minute after 5 wrong answers in a row.</span></div>'+vfNum("attempts",v.attempts,20,dis,"Wrong tries before action")+'</div>'
+   +'<div class="row"><div class="t"><b>Block accounts without a profile picture</b><span>Many bot accounts never set one.</span></div>'+sw(v.blockNoAvatar,'data-vfsw="block_no_avatar" aria-label="Block accounts without a profile picture"',dis)+'</div>'
+   +'<div class="row"><div class="t"><b>Kick members who never verify</b><span>After this many hours, 0 means never. Only people who join after you set this are checked. Staff and bots are never kicked, 10 at most every 10 minutes.</span></div>'+vfNum("kick_hours",v.kickHours,168,dis,"Hours before unverified members are kicked")+'</div>'
    +'<div class="row"><div class="t"><b>Action after too many wrong tries</b></div><select data-vf="fail_action" aria-label="Action after too many wrong tries"'+(dis?' disabled':'')+'>'+["none","timeout","kick"].map(x=>'<option value="'+x+'"'+(x===v.failAction?' selected':'')+'>'+({none:"Do nothing",timeout:"Timeout 10 minutes",kick:"Kick"})[x]+'</option>').join("")+'</select></div>'
    +'</div></div>';
-  h+='<div class="sec"><h2>Discord panel</h2><p class="sub">The message in your verify channel. Its button can open this website instead of doing the check inside Discord.</p><div class="card">'
+  adv+='<div class="sec"><h2>Discord panel</h2><p class="sub">The message in your verify channel. Its button can open this website instead of doing the check inside Discord.</p><div class="card">'
    +'<div class="row"><div class="t"><b>Button opens the website</b><span>Turn this on so members verify here.</span></div>'+sw(v.web,'data-vfsw="web" aria-label="Button opens the website"',dis)+'</div>'
    +'<div class="row"><div class="t"><b>'+(v.panelPosted?"Update the panel":"Post the panel")+'</b><span>'+(v.panelPosted?"Already posted. Press to refresh it.":"Not posted yet. Needs a method, a role and a channel.")+'</span></div><button type="button" class="btn sm" data-vfpost="1"'+(dis||!v.mode||!v.channel?' disabled':'')+'>'+(v.panelPosted?"Update":"Post")+'</button></div>'
    +'<div class="row"><div class="t"><b>Automatic setup</b><span>Creates the roles and channels and posts the panel for you. Nothing is deleted.</span></div><button type="button" class="btn sm ghost" data-vfsetup="1"'+(dis?' disabled':'')+'>Set it up</button></div>'
    +'</div></div>';
-  h+='<div class="sec"><h2>Texts and extras</h2><div class="card">'
+  adv+='<div class="sec"><h2>Texts and extras</h2><div class="card">'
    +vfField("Title","Empty uses: Verify to enter your server.",vfIn("title",v.title,"Verify to enter {server}",100,dis))
    +vfField("Description","Empty uses a text that fits the method. You can use {server}, {user}, {count}.",vfTa("description",v.description,"",1500,dis,3))
    +vfField("Panel button text","Empty uses the default.",vfIn("button_label",v.buttonLabel,"Verify on website",80,dis))
    +vfField("Message after verifying","Shown on the website and in Discord when someone passes.",vfIn("success_text",v.successText,"Welcome in, {user}.",300,dis))
+   +'<div class="row"><div class="t"><b>Welcome channel</b><span>Optional. Homura says welcome here after someone verifies.</span></div>'+chanSel(st,v.welcomeChannel,'data-vf="welcome_channel_id" aria-label="Welcome channel"',dis)+'</div>'
+   +vfField("Welcome message","Empty uses: Welcome {user.mention} to {server}!",vfTa("welcome_text",v.welcomeText,"Welcome {user.mention}!",300,dis,2))
    +'<div class="row"><div class="t"><b>Send a DM when verified</b></div>'+sw(v.dm,'data-vfsw="dm" aria-label="Send a DM when verified"',dis)+'</div>'
    +'<div class="row"><div class="t"><b>Show the verified counter</b><span>On the panel and on the website.</span></div>'+sw(v.showCounter,'data-vfsw="show_counter" aria-label="Show the verified counter"',dis)+'</div>'
    +'</div><p class="fine" style="margin:8px 2px 0">Title and description are used on the website when the panel button opens the website.</p></div>';
+  adv+='<div class="sec"><h2>Member tools</h2><p class="sub">Verify or reset one person by their Discord ID. In Discord turn on Developer Mode (Settings, Advanced), then right click the person and choose Copy User ID.</p><div class="card"><div class="flex"><input type="text" id="vfmid" class="vfin" inputmode="numeric" maxlength="22" placeholder="Member ID" aria-label="Member ID"'+(dis?' disabled':'')+'><button type="button" class="btn sm" data-vfmem="force"'+(dis?' disabled':'')+'>Verify</button><button type="button" class="btn sm danger" data-vfmem="unverify"'+(dis?' disabled':'')+'>Unverify</button></div></div></div>';
+  h+='<details class="wl vfadv" data-key="vfadv"><summary><b>Advanced settings</b><span class="fine" style="margin-left:auto">Roles, channels, safety, texts and member tools</span></summary><div style="padding-top:16px">'+adv+'</div></details>';
   return h+'</div>';
 }
 function viewGuildEntry(){return S.gid?viewGuild():viewGuilds()}
-const FK=["vf","vfsw","vfmode","vfpost","vfsetup","vfrev","a","k","sel","wlset","kind","id","tab","raid","num","wlall","wlrm","eorm","open","go","find","rolesel"];
+const FK=["vf","vfsw","vfmode","vfpost","vfsetup","vfrev","vfmem","vfpreset","vffinish","a","k","sel","wlset","kind","id","tab","raid","num","wlall","wlrm","eorm","open","go","find","rolesel"];
 const focusKey=el=>el&&el.dataset&&FK.some(k=>k in el.dataset)?el.tagName+"|"+FK.map(k=>el.dataset[k]||"").join("|"):"";
 function placeIndicator(animate){
   const bar=$(".tabs");if(!bar)return;
@@ -1129,6 +1154,18 @@ document.addEventListener("click",async e=>{
   if(d.vfrev&&!t.disabled){
     if(d.vfrev==="deny"&&!await ask("Deny this request?","They will be able to send a new request later.","Deny"))return;
     return act("vf.review",{id:d.id,approve:d.vfrev==="approve"});
+  }
+  if(d.vfpreset&&!t.disabled){
+    const nm={easy:"Easy",standard:"Recommended",strict:"Strict"};
+    if(!await ask("Set up verification ("+(nm[d.vfpreset]||d.vfpreset)+")?","Homura creates the Verified and Unverified roles and the #verify and #verify-logs channels (anything with the same name is reused), hides your other channels from new members until they verify, posts the panel with a Verify Me button and turns the website on. Nothing is deleted. You can change everything later.","Set it up"))return;
+    return act("vf.setup",{preset:d.vfpreset,lock:true,web:true});
+  }
+  if(d.vffinish!==undefined&&!t.disabled)return act("vf.finish",{});
+  if(d.vfmem&&!t.disabled){
+    const raw=String(($("#vfmid")||{}).value||"").replace(/\D/g,"");
+    if(raw.length<15){toast("Enter the member's Discord ID first.",true);return}
+    if(d.vfmem==="unverify"&&!await ask("Remove this member's verification?","They lose the Verified role and get the Unverified role back.","Unverify"))return;
+    return act(d.vfmem==="force"?"vf.force":"vf.unverify",{id:raw});
   }
   if(d.vfsetup!==undefined&&!t.disabled){
     if(!await ask("Set up verification automatically?","Homura creates the Verified and Unverified roles and the #verify and #verify-logs channels (anything with the same name is reused), hides your other channels from Unverified members, and posts the panel with a button to the website. Nothing is deleted.","Set it up"))return;
