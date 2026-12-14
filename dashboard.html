@@ -556,6 +556,7 @@ textarea[disabled]{opacity:.5}
 .req{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line-soft);flex-wrap:wrap}.req:first-child{border-top:0}
 .req img,.req .av{width:38px;height:38px;border-radius:50%;background:var(--line);object-fit:cover;flex:none}
 .req .t{flex:1;min-width:140px}.req .t b{display:block;font-weight:600}.req .t span{color:var(--dim);font-size:13px}
+.fixbtn{margin-left:auto;flex:none;align-self:center}.check small.sub2{display:block;margin-top:3px;color:var(--dim)}
 </style>
 </head>
 <body>
@@ -767,7 +768,7 @@ function viewLogin(){
      +'<li>Redeploy the site, then reload this page.</li></ol></details>';
     return '<div class="center">'+dial(150,"dg1")+'<div class="card"><h1>Dashboard setup needed</h1><p class="sub">The website owner has not finished connecting the dashboard yet'+(!m.loginReady?' (Discord login)':'')+(!m.botReady?' (bot connection)':'')+'. Please check back soon.</p><a class="btn ghost" href="/">Back to Homura</a>'+help+'</div></div>';
   }
-  return '<div class="center"><div class="stg" style="display:contents">'+dial(184,"dg1")+'<h1>Control Homura from here</h1><p class="sub">Log in with Discord to manage Antinuke, Anti-Raid, verification and your whitelist. You only see servers where you are the owner or an admin, and Homura double-checks your permissions every time.</p>'
+  return '<div class="center"><div class="stg" style="display:contents">'+dial(184,"dg1")+'<h1>Control Homura from here</h1><p class="sub">Log in with Discord to manage Antinuke, Anti-Raid, verification and your whitelist, check your Security Score, and set up welcome messages, leveling and logs. You only see servers where you are the owner or an admin, and Homura double-checks your permissions every time.</p>'
    +(S.err?'<div class="banner bad" role="alert">'+esc(ERR[S.err]||"Login failed.")+'</div>':'')
    +'<a class="btn" href="/api/auth/login" data-connect="1">'+I.discord+'Connect Discord</a>'
    +'<ul class="perks"><li><span class="ic">'+I.shield+'</span>Antinuke</li><li><span class="ic">'+I.raid+'</span>Anti-Raid</li><li><span class="ic">'+I.list+'</span>Whitelist</li></ul>'
@@ -789,8 +790,8 @@ function viewGuild(){
   if(!st){const gg=(S.guilds||[]).find(x=>x.id===S.gid)||{};return back+'<div class="card cmini">'+dial(92,"dg2")+'<div><h2>Connecting to '+esc(gg.name||"your server")+'</h2><p>Reading settings and checking your permissions…</p></div></div>';}
   const ro=!st.canEdit,an=st.antinuke,ar=st.antiraid,g=st.guild;
   let head='<div class="card ghead">'+srvIcon(g)+'<div style="min-width:0"><h1>'+esc(g.name)+'</h1><div class="meta">'+lvlPill(st.level)+'<span class="fine">'+Number(g.members).toLocaleString()+' members</span></div></div></div>';
-  if(ro&&S.tab!=="verification")head+='<div class="banner warn">View only. You have Administrator or Manage Server here, but only the server owner or an extra owner can change Homura\'s security settings.</div>';
-  const tabs=[["overview","Overview",I.grid],["antinuke","Antinuke",I.shield],["antiraid","Anti-Raid",I.raid],["automod","AutoMod",I.alert],["verification","Verification",I.verify],["whitelist","Whitelist",I.list]];
+  if(ro&&S.tab!=="verification"&&S.tab!=="score"&&S.tab!=="server")head+='<div class="banner warn">View only. You have Administrator or Manage Server here, but only the server owner or an extra owner can change Homura\'s security settings.</div>';
+  const tabs=[["overview","Overview",I.grid],["score","Security Score",I.check],["antinuke","Antinuke",I.shield],["antiraid","Anti-Raid",I.raid],["automod","AutoMod",I.alert],["verification","Verification",I.verify],["server","Server",I.users],["whitelist","Whitelist",I.list]];
   if(st.isOwner)tabs.push(["owners","Extra owners",I.key]);
   if(st.canEdit)tabs.push(["audit","Audit logs",I.list]);
   const nav='<nav class="tabs side" role="tablist" aria-label="Sections"><button class="tab" role="tab" data-go="guilds">'+I.back+'All servers</button>'
@@ -804,6 +805,8 @@ function viewGuild(){
   else if(S.tab==="whitelist")body=tabWl(st,an,ar,ro,dis);
   else if(S.tab==="owners"&&st.isOwner)body=tabOwners(st,an,dis);
   else if(S.tab==="audit"&&st.canEdit)body=tabAudit();
+  else if(S.tab==="score")body=tabScore(st);
+  else if(S.tab==="server")body=tabServer(st);
   else body=tabOverview(st);
   return '<div class="shell">'+nav+'<div class="shell-main">'+head+'<div class="pane">'+body+'</div></div></div>';
 }
@@ -912,6 +915,63 @@ function openProfile(uid){
     if(m.hidden||profOpenFor!==uid||S.gid!==gid)return;
     m.querySelector(".prof-box").innerHTML=d.ok?profileHtml(d.profile):'<div class="banner bad">'+esc(d.error||"Could not load this profile.")+'</div><div class="prof-foot"><button type="button" class="btn ghost sm" data-pclose>Close</button></div>';
   });
+}
+function scoreItems(st){
+  const an=st.antinuke,am=st.automod,ar=st.antiraid,vf=st.verification,b=st.bot||{};
+  const L=[],add=(label,pts,got,fix,tab)=>L.push({label,pts,got:Math.max(0,Math.min(pts,got)),fix,tab});
+  const anOn=an?Object.values(an.modules).filter(m=>m.on).length:0,anTot=an?Object.keys(an.modules).length:0;
+  const fl=am?am.filters:[],fOn=fl.filter(x=>x.on).length;
+  add("Antinuke is set up",10,an&&an.setupDone?10:0,"Run the antinuke setup command in Discord once, then manage it here.","antinuke");
+  add("Antinuke protection is on",10,an&&an.setupDone&&an.status?10:0,"Turn on the Antinuke master switch.","antinuke");
+  add("Antinuke modules active",20,anTot?20*anOn/anTot:0,"Turn on more Antinuke modules, or apply the Strict quick setup in Overview.","antinuke");
+  add("Antinuke log channel works",5,an&&an.setupDone&&an.logChannelOk?5:0,"Pick a working log channel in the Antinuke tab.","antinuke");
+  add("AutoMod is on",10,am&&am.status?10:0,"Turn on AutoMod.","automod");
+  add("AutoMod modules active",10,fl.length?10*fOn/fl.length:0,"Turn on more AutoMod modules.","automod");
+  add("AutoMod log channel works",5,am&&am.status&&am.logChannelOk?5:0,"Pick a working log channel in the AutoMod tab.","automod");
+  add("Homura can read the audit log",5,b.viewAuditLog?5:0,"Give Homura the View Audit Log permission.",null);
+  add("Homura can ban members",5,b.banMembers?5:0,"Give Homura the Ban Members permission.",null);
+  add("Homura can manage roles",5,b.manageRoles?5:0,"Give Homura the Manage Roles permission and keep its role near the top.",null);
+  if(ar&&ar.premium)add("Anti-Raid is on",10,ar.enabled?10:0,"Turn on Anti-Raid.","antiraid");
+  add("Verification is live",5,vf&&vf.enabled&&vf.ready?5:0,"Set up Verification so new members are checked before they can talk.","verification");
+  return L;
+}
+function tabScore(st){
+  const items=scoreItems(st),max=items.reduce((a,x)=>a+x.pts,0)||1,got=items.reduce((a,x)=>a+x.got,0);
+  const score=Math.round(100*got/max);
+  const grade=score>=90?["Excellent","good"]:score>=75?["Strong","good"]:score>=50?["Fair",""]:["At risk","bad"];
+  const C=2*Math.PI*58,off=(C*(1-score/100)).toFixed(1);
+  const pts=x=>Math.max(1,Math.round(100*(x.pts-x.got)/max));
+  const fix=items.filter(x=>x.got<x.pts-0.01).sort((a,b)=>(b.pts-b.got)-(a.pts-a.got));
+  const good=items.filter(x=>x.got>=x.pts-0.01);
+  const say=score>=90?"Homura has this server well covered. Keep an eye on the log channels.":score>=75?"A solid setup. A few small fixes will make it even better.":score>=50?"Some important protection is missing. Start with the first items below.":"This server is easy to attack right now. Fix the items below, starting from the top.";
+  let h='<div class="stg"><div class="card hero"><div class="ring"><svg viewBox="0 0 132 132" aria-hidden="true"><defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8b5cf6"/><stop offset="1" stop-color="#f0abfc"/></linearGradient></defs><circle class="r-base" cx="66" cy="66" r="58"/><circle class="r-val" cx="66" cy="66" r="58" stroke-dasharray="'+C.toFixed(1)+'" data-c="'+C.toFixed(1)+'" style="stroke-dashoffset:'+off+'" data-off="'+off+'"/></svg><img src="'+AV+'" alt="Homura"></div>'
+   +'<div><div class="big">'+score+' <small>/ 100</small></div><p><span class="pill '+grade[1]+'">'+grade[0]+'</span></p><p style="margin-top:8px">'+say+'</p></div></div>';
+  if(st.antiraid&&!st.antiraid.premium)h+='<div class="banner">Anti-Raid is a Premium feature, so it is not counted in this score. Premium raises Homura’s protection from 80% to 99%.</div>';
+  h+='<div><div class="sechead"><h2>What to fix</h2>'+(fix.length?'<span class="pill bad">'+fix.length+' to fix</span>':'<span class="pill good">Nothing to fix</span>')+'</div><div class="card checks">'
+   +(fix.length?fix.map(x=>'<div class="check no"><span class="ci">'+I.alert+'</span><span>'+esc(x.fix)+'<small class="fine sub2">'+esc(x.label)+' · worth up to '+pts(x)+' points</small></span>'+(x.tab?'<button type="button" class="btn sm ghost fixbtn" data-tab="'+x.tab+'">Open</button>':'')+'</div>').join(""):'<div class="check ok"><span class="ci">'+I.check+'</span><span>Every check passed. Nice work.</span></div>')
+   +'</div></div>';
+  if(good.length)h+='<div><div class="sechead"><h2>Already good</h2><span class="pill good">'+good.length+' passed</span></div><div class="card checks">'
+   +good.map(x=>'<div class="check ok"><span class="ci">'+I.check+'</span><span>'+esc(x.label)+'</span></div>').join("")+'</div></div>';
+  return h+'<p class="fine" style="margin:18px 2px 0">The score only counts things you can change here, and it updates every time you change a setting.</p></div>';
+}
+function tabServer(st){
+  const sv=st.server||{},wc=sv.welcome,lv=sv.leveling,lg=sv.logging;
+  if(!wc&&!lv&&!lg)return '<div class="banner bad">Server tools are not available right now.</div>';
+  const dis=!(st.canEdit||st.level==="admin");
+  let h=dis?'<div class="banner warn">View only. You have to be the server owner, an extra owner, or have Administrator or Manage Server to change these.</div>':"";
+  h+='<div class="stg">';
+  if(wc)h+='<div class="sec"><h2>Welcome message</h2><div class="card">'
+   +'<div class="row"><div class="t"><b>Welcome new members</b><span>'+(wc.enabled&&wc.channelOk?"Live. New members get the welcome card in the channel below.":wc.enabled?"On, but the saved channel is gone. Pick a new one.":"Off. Pick a channel, then turn it on.")+'</span></div>'+sw(wc.enabled,'data-a="wc.toggle" aria-label="Welcome message"',dis||(!wc.enabled&&!wc.channel))+'</div>'
+   +'<div class="row"><div class="t"><b>Welcome channel</b><span>Where the welcome card is posted.</span></div>'+chanSel(st,wc.channel,'data-sel="wc.channel" aria-label="Welcome channel"',dis)+'</div>'
+   +'</div><p class="fine" style="margin:8px 4px 0">The text and design of the card are edited with the welcome commands in Discord.</p></div>';
+  if(lv)h+='<div class="sec"><h2>Leveling</h2><div class="card">'
+   +'<div class="row"><div class="t"><b>Leveling</b><span>Members earn XP by chatting.</span></div>'+sw(lv.enabled,'data-a="lv.toggle" aria-label="Leveling"',dis)+'</div>'
+   +'<div class="row"><div class="t"><b>Level-up announcements</b><span>Post a message when someone levels up.</span></div>'+sw(lv.announce,'data-a="lv.announce" aria-label="Level-up announcements"',dis||!lv.enabled)+'</div>'
+   +'</div><p class="fine" style="margin:8px 4px 0">Rewards, XP speed and the level card are set with the leveling commands in Discord.</p></div>';
+  if(lg)h+='<div class="sec"><h2>Server logs</h2><div class="card">'
+   +lg.groups.map(g=>'<div class="row"><div class="t"><b>'+esc(g.label)+'</b><span>'+esc(g.text)+(g.on?"":" · Off")+'</span></div>'+chanSel(st,g.channel,'data-sel="lg.group" data-k="'+esc(g.key)+'" aria-label="'+esc(g.label)+' log channel"',dis)+'</div>').join("")
+   +'</div><p class="fine" style="margin:8px 4px 0">Pick a channel to turn a log on. Choose “Not set” to turn it off.</p></div>';
+  return h+'</div>';
 }
 function tabOverview(st){
   const an=st.antinuke,ar=st.antiraid;
@@ -1180,6 +1240,7 @@ document.addEventListener("click",async e=>{
     if(d.a==="an.toggle"||d.a==="ar.toggle"||d.a==="ar.autolock"||d.a==="am.toggle")return act(d.a,{on,confirm:danger});
     if(d.a==="am.filter")return act(d.a,{key:d.k,on,confirm:danger});
     if(d.a==="an.module"||d.a==="ar.module")return act(d.a,{key:d.k,on,confirm:danger});
+    if(d.a==="wc.toggle"||d.a==="lv.toggle"||d.a==="lv.announce")return act(d.a,{on});
     if(d.wlset)return act("an.wl.set",{kind:d.kind,id:d.id,key:d.wlset,on});
   }
   if(d.amadd!==undefined&&!t.disabled){const w=(($("#amWord")||{}).value||"").trim();if(!w){toast("Type a word first.",true);return}return act("am.word.add",{word:w})}
@@ -1207,6 +1268,8 @@ document.addEventListener("change",async e=>{
   }
   if(d.sel==="an.log"||d.sel==="ar.log")return act(d.sel,{channel_id:t.value||null});
   if(d.sel==="am.log")return act("am.log",{channel_id:t.value||null});
+  if(d.sel==="wc.channel")return act("wc.channel",{channel_id:t.value||null});
+  if(d.sel==="lg.group")return act("lg.group",{key:d.k,channel_id:t.value||null});
   if(d.sel==="am.punish.all"){if(!t.value)return;if(!await ask("Change every AutoMod punishment?","This sets \""+t.value+"\" for EVERY AutoMod module.","Apply to all")){t.value="";return}return act("am.punish",{key:"all",value:t.value})}
   if(d.sel==="am.punish")return act("am.punish",{key:d.k,value:t.value});
   if(d.sel==="an.punish.all"){if(!t.value)return;if(!await ask("Change every punishment?","This sets \""+t.value+"\" for EVERY Antinuke module.","Apply to all")){t.value="";return}return act("an.punish",{key:"all",value:t.value})}
