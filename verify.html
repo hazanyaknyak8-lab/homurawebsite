@@ -28,89 +28,153 @@ document.addEventListener("keydown",function(e){var k=(e.key||"").toLowerCase();
 color-scheme:dark;
 }
 *{box-sizing:border-box}
+html,body{height:100%}
 html{-webkit-text-size-adjust:100%;scrollbar-color:#2a1f52 transparent}
-body{margin:0;background:var(--bg);color:var(--text);font:400 15px/1.6 var(--f-body);min-height:100vh;-webkit-font-smoothing:antialiased;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
-body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+body{margin:0;background:var(--bg);color:var(--text);font:400 15px/1.6 var(--f-body);min-height:100dvh;-webkit-font-smoothing:antialiased;display:flex;flex-direction:column;overflow-x:hidden;
+padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+body::before{content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;
 background:
 radial-gradient(900px 520px at 78% -8%,rgba(124,58,237,.34),transparent 62%),
 radial-gradient(700px 480px at -6% 38%,rgba(192,38,211,.14),transparent 60%),
 radial-gradient(800px 600px at 60% 112%,rgba(79,70,229,.16),transparent 62%),
 var(--bg)}
+.orb{position:fixed;z-index:-1;border-radius:50%;pointer-events:none;filter:blur(70px);opacity:.55;will-change:transform}
+.orb1{width:42vmax;height:42vmax;left:-14vmax;top:-18vmax;background:radial-gradient(closest-side,#6d28d9,transparent 72%);animation:drift1 22s ease-in-out infinite}
+.orb2{width:36vmax;height:36vmax;right:-12vmax;bottom:-16vmax;background:radial-gradient(closest-side,#c026d3,transparent 72%);opacity:.4;animation:drift2 26s ease-in-out infinite}
+@keyframes drift1{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(4vmax,3vmax) scale(1.12)}}
+@keyframes drift2{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(-3vmax,-4vmax) scale(1.1)}}
 a{color:var(--accent-2);text-decoration:none}a:hover{color:#fff}
 button,input{font:inherit;color:inherit}
-.wrap{max-width:480px;margin:0 auto;padding:0 20px}
 ::selection{background:rgba(139,92,246,.45)}
-.top{position:sticky;top:0;z-index:30;background:rgba(6,4,12,.72);-webkit-backdrop-filter:blur(16px) saturate(1.3);backdrop-filter:blur(16px) saturate(1.3);border-bottom:1px solid var(--line-soft)}
-.top .wrap{max-width:720px;display:flex;align-items:center;gap:14px;height:62px}
+.top{flex:none;position:sticky;top:0;z-index:30;background:rgba(6,4,12,.72);-webkit-backdrop-filter:blur(16px) saturate(1.3);backdrop-filter:blur(16px) saturate(1.3);border-bottom:1px solid var(--line-soft)}
+.top .wrap{max-width:720px;margin:0 auto;padding:0 20px;display:flex;align-items:center;gap:14px;height:62px}
 .brand{font:700 19px var(--f-display);color:var(--text);display:flex;align-items:center;gap:10px;letter-spacing:-.01em}
 .brand:hover{color:#fff}
-.brand-ico{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;font:800 15px var(--f-display);color:#fff;background:linear-gradient(135deg,#8b5cf6,#c026d3);box-shadow:0 0 0 2px rgba(139,92,246,.5),0 6px 18px -6px rgba(139,92,246,.9)}
-main{padding:40px 0 48px;display:flex;flex-direction:column;align-items:center}
-h1{font:700 clamp(23px,5vw,28px)/1.2 var(--f-display);margin:0 0 8px;letter-spacing:-.02em}
-.sub{color:var(--muted);margin:0 0 4px}
-.fine{color:var(--dim);font-size:13px}
+.brand-ico{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;font:800 15px var(--f-display);color:#fff;background:linear-gradient(135deg,#8b5cf6,#c026d3);background-size:220% 220%;animation:sheen 6s ease-in-out infinite;box-shadow:0 0 0 2px rgba(139,92,246,.5),0 6px 18px -6px rgba(139,92,246,.9)}
+@keyframes sheen{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+main{flex:1 0 auto;display:flex;align-items:center;justify-content:center;padding:34px 20px}
+.stage{width:100%;max-width:430px;text-align:center}
+h1{font:700 clamp(22px,5vw,27px)/1.25 var(--f-display);margin:0 0 9px;letter-spacing:-.02em}
+h1.grad{background:linear-gradient(135deg,#fff 10%,var(--accent-2) 60%,var(--rose));-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:var(--muted);margin:0 0 4px;font-size:14.5px}
+.fine{color:var(--dim);font-size:12.5px}
 code{font-family:var(--f-mono);background:var(--surface-2);border:1px solid var(--line-soft);padding:1px 7px;border-radius:7px;font-size:.88em;color:var(--accent-2)}
-.card{width:100%;background:linear-gradient(180deg,rgba(255,255,255,.028),rgba(255,255,255,0) 60%),var(--surface);border:1px solid var(--line-soft);border-radius:20px;padding:26px;box-shadow:inset 0 1px 0 rgba(255,255,255,.04),0 18px 40px -26px rgba(0,0,0,.9);text-align:center}
-.center{display:flex;flex-direction:column;align-items:center;text-align:center;width:100%}
-.dial{position:relative;width:var(--d,88px);aspect-ratio:1;flex:none;margin:0 auto 18px}
+.card{position:relative;width:100%;background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,0) 60%),var(--surface);border:1px solid var(--line-soft);border-radius:24px;padding:34px 28px;box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 24px 60px -28px rgba(0,0,0,.95);
+opacity:0;transform:translateY(16px) scale(.97);transition:opacity .5s var(--ease),transform .5s var(--ease)}
+.card.in{opacity:1;transform:none}
+.card::before{content:"";position:absolute;inset:0;border-radius:24px;padding:1px;pointer-events:none;
+background:linear-gradient(145deg,rgba(183,156,255,.35),transparent 30%,transparent 70%,rgba(240,171,252,.22));
+-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;opacity:.8}
+@media (max-width:420px){.card{padding:26px 20px;border-radius:20px}}
+/* status badge */
+.badge{position:relative;width:68px;height:68px;margin:0 auto 18px;border-radius:50%;display:grid;place-items:center}
+.badge svg{width:28px;height:28px;position:relative;z-index:1}
+.badge::before{content:"";position:absolute;inset:0;border-radius:50%}
+.badge::after{content:"";position:absolute;inset:-7px;border-radius:50%;border:1px solid currentColor;opacity:.3}
+.badge.accent{color:var(--accent-2)}.badge.accent::before{background:radial-gradient(closest-side,rgba(139,92,246,.3),rgba(139,92,246,.04));box-shadow:0 0 0 1px rgba(139,92,246,.35) inset}
+.badge.good{color:var(--good)}.badge.good::before{background:radial-gradient(closest-side,rgba(52,211,153,.3),rgba(52,211,153,.04));box-shadow:0 0 0 1px rgba(52,211,153,.4) inset}
+.badge.warn{color:var(--warn)}.badge.warn::before{background:radial-gradient(closest-side,rgba(251,191,36,.28),rgba(251,191,36,.04));box-shadow:0 0 0 1px rgba(251,191,36,.4) inset}
+.badge.bad{color:var(--bad)}.badge.bad::before{background:radial-gradient(closest-side,rgba(251,113,133,.28),rgba(251,113,133,.04));box-shadow:0 0 0 1px rgba(251,113,133,.4) inset}
+.badge.pulse::after{animation:pulsering 2.4s var(--ease) infinite}
+@keyframes pulsering{0%{transform:scale(1);opacity:.5}100%{transform:scale(1.55);opacity:0}}
+.badge.small{width:46px;height:46px;margin-bottom:14px}.badge.small svg{width:20px;height:20px}
+/* server header */
+.ghead{display:flex;align-items:center;gap:13px;margin-bottom:20px;text-align:left}
+.ico{width:50px;height:50px;border-radius:15px;background:linear-gradient(135deg,var(--surface-3),var(--surface-2));border:1px solid var(--line);display:grid;place-items:center;font:700 16px var(--f-display);color:var(--accent-2);overflow:hidden;flex:none;box-shadow:0 6px 18px -8px rgba(0,0,0,.6)}
+.ico img{width:100%;height:100%;object-fit:cover}
+.ghead .t b{display:block;font:700 16.5px var(--f-display);overflow-wrap:anywhere;letter-spacing:-.01em}
+.ghead .t span{color:var(--dim);font-size:12.5px}
+/* buttons */
+.btn{position:relative;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;gap:9px;width:100%;border:1px solid transparent;border-radius:14px;padding:14px 20px;font-weight:700;font-size:14.5px;cursor:pointer;text-decoration:none;color:#fff;background:linear-gradient(135deg,#8b5cf6,#7c3aed 55%,#a21caf);background-size:160% 100%;box-shadow:0 12px 30px -12px rgba(124,58,237,.85),inset 0 1px 0 rgba(255,255,255,.22);transition:transform .25s var(--ease),box-shadow .25s var(--ease),background-position .5s var(--ease),opacity .2s}
+.btn::before{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.3) 48%,transparent 66%);transform:translateX(-120%);transition:transform .7s var(--ease)}
+.btn:hover::before{transform:translateX(120%)}
+.btn:hover{color:#fff;background-position:100% 0;transform:translateY(-2px);box-shadow:0 16px 36px -12px rgba(139,92,246,1),inset 0 1px 0 rgba(255,255,255,.28)}
+.btn:active{transform:translateY(0) scale(.98)}
+.btn svg{width:18px;height:18px;flex:none;position:relative;z-index:1}
+.btn span{position:relative;z-index:1}
+.btn.ghost{background:rgba(255,255,255,.03);border-color:var(--line);box-shadow:none;color:var(--text)}
+.btn.ghost:hover{border-color:var(--accent);background:rgba(139,92,246,.1);box-shadow:none;transform:translateY(-1px)}
+.btn.ghost::before{display:none}
+.btn[disabled]{opacity:.42;cursor:not-allowed;transform:none!important;box-shadow:none}
+.btn.busy{color:transparent}
+.btn.busy::after{content:"";position:absolute;width:18px;height:18px;border-radius:50%;border:2.5px solid rgba(255,255,255,.4);border-top-color:#fff;animation:spin .7s linear infinite;z-index:2}
+.gap{height:10px}
+/* loading dial */
+.dial{position:relative;width:var(--d,78px);aspect-ratio:1;flex:none;margin:0 auto 16px}
 .dial::before{content:"";position:absolute;inset:8%;border-radius:50%;background:radial-gradient(closest-side,rgba(139,92,246,.6),transparent 72%);filter:blur(16px);animation:breathe 5s ease-in-out infinite}
 .dial svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .dial .d-base{fill:none;stroke:rgba(255,255,255,.08);stroke-width:2}
 .dial .d-arc{fill:none;stroke-width:3;stroke-linecap:round;stroke-dasharray:140 400;transform-box:view-box;transform-origin:50% 50%;animation:spin 2.1s linear infinite;filter:drop-shadow(0 0 5px rgba(192,132,252,.9))}
 @keyframes spin{to{transform:rotate(360deg)}}
 @keyframes breathe{0%,100%{opacity:.75;transform:scale(.96)}50%{opacity:1;transform:scale(1.06)}}
-.ghead{display:flex;align-items:center;gap:14px;margin-bottom:18px;text-align:left}
-.ico{width:52px;height:52px;border-radius:16px;background:linear-gradient(135deg,var(--surface-3),var(--surface-2));border:1px solid var(--line);display:grid;place-items:center;font:700 17px var(--f-display);color:var(--accent-2);overflow:hidden;flex:none}
-.ico img{width:100%;height:100%;object-fit:cover}
-.ghead .t b{display:block;font:700 17px var(--f-display);overflow-wrap:anywhere}
-.ghead .t span{color:var(--dim);font-size:13px}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;width:100%;border:1px solid transparent;border-radius:13px;padding:13px 20px;font-weight:700;cursor:pointer;text-decoration:none;color:#fff;background:linear-gradient(135deg,#8b5cf6,#7c3aed 55%,#a21caf);background-size:140% 100%;box-shadow:0 10px 28px -10px rgba(124,58,237,.9),inset 0 1px 0 rgba(255,255,255,.22);transition:transform .2s var(--ease),box-shadow .2s var(--ease),background-position .4s var(--ease),opacity .2s;position:relative}
-.btn:hover{color:#fff;background-position:100% 0;transform:translateY(-1px)}
-.btn:active{transform:translateY(0) scale(.98)}
-.btn svg{width:18px;height:18px;flex:none}
-.btn.ghost{background:rgba(255,255,255,.02);border-color:var(--line);box-shadow:none;color:var(--text)}
-.btn.ghost:hover{border-color:var(--accent);background:rgba(139,92,246,.1)}
-.btn[disabled]{opacity:.45;cursor:not-allowed;transform:none;box-shadow:none}
-.btn.busy{color:transparent}
-.btn.busy::after{content:"";position:absolute;width:18px;height:18px;border-radius:50%;border:2.5px solid rgba(255,255,255,.4);border-top-color:#fff;animation:spin .7s linear infinite}
-.banner{border-radius:14px;padding:12px 15px;margin:0 0 16px;border:1px solid var(--line-soft);background:var(--surface-2);color:var(--muted);font-size:13.5px;text-align:left}
-.banner.warn{border-color:rgba(251,191,36,.32);color:#fcd34d;background:rgba(251,191,36,.06)}
-.banner.bad{border-color:rgba(251,113,133,.35);color:#fda4af;background:rgba(251,113,133,.07)}
-input[type=text]{width:100%;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:13px 14px;text-align:center;font:600 16px var(--f-mono);letter-spacing:.04em;transition:border-color .2s,box-shadow .2s;margin-bottom:14px}
+/* banners */
+.banner{border-radius:14px;padding:12px 15px;margin:0 0 16px;border:1px solid var(--line-soft);background:var(--surface-2);color:var(--muted);font-size:13.5px;text-align:left;display:flex;gap:10px;align-items:flex-start}
+.banner svg{width:17px;height:17px;flex:none;margin-top:1px}
+.banner.warn{border-color:rgba(251,191,36,.32);color:#fcd34d;background:rgba(251,191,36,.07)}
+.banner.bad{border-color:rgba(251,113,133,.35);color:#fda4af;background:rgba(251,113,133,.08)}
+.banner.good{border-color:rgba(52,211,153,.32);color:#6ee7b7;background:rgba(52,211,153,.07)}
+/* inputs */
+input[type=text]{width:100%;background:var(--surface-2);border:1px solid var(--line);border-radius:13px;padding:14px 15px;text-align:center;font:600 16.5px var(--f-mono);letter-spacing:.05em;transition:border-color .2s,box-shadow .2s;margin-bottom:14px}
 input[type=text]:focus{outline:0;border-color:var(--accent);box-shadow:0 0 0 3px rgba(139,92,246,.25)}
-.rulesbox{max-height:220px;overflow-y:auto;text-align:left;background:var(--surface-2);border:1px solid var(--line-soft);border-radius:14px;padding:14px 16px;margin-bottom:14px;font-size:14px;color:var(--muted);white-space:pre-wrap}
-.check{display:flex;align-items:center;gap:10px;text-align:left;margin-bottom:16px;cursor:pointer;user-select:none;font-weight:600;font-size:14px}
+input[type=text]::placeholder{color:var(--dim);font-family:var(--f-body);letter-spacing:0;font-weight:500}
+.rulesbox{max-height:210px;overflow-y:auto;text-align:left;background:var(--surface-2);border:1px solid var(--line-soft);border-radius:14px;padding:15px 17px;margin-bottom:16px;font-size:13.5px;color:var(--muted);white-space:pre-wrap;line-height:1.7}
+.check{display:flex;align-items:center;gap:10px;text-align:left;margin-bottom:18px;cursor:pointer;user-select:none;font-weight:600;font-size:13.5px}
 .check input{width:19px;height:19px;flex:none;accent-color:var(--accent)}
-.capimg{width:100%;max-width:244px;border-radius:12px;margin:0 auto 14px;display:block}
-.prompt{font:700 22px var(--f-display);margin:0 0 16px;letter-spacing:-.01em}
-.sliderWrap{margin:0 0 4px}
-.sliderImg{position:relative;width:100%;max-width:300px;margin:0 auto;border-radius:12px;overflow:hidden;box-shadow:0 10px 26px -14px #000}
-.sliderImg img{position:absolute;pointer-events:none}
-.sliderImg img:first-child{top:0;left:0}
-.sliderTrack{position:relative;width:100%;max-width:300px;height:46px;margin:12px auto 0;background:var(--surface-2);border:1px solid var(--line-soft);border-radius:13px}
-.sliderFill{position:absolute;top:0;bottom:0;left:0;border-radius:13px 0 0 13px;background:linear-gradient(135deg,rgba(139,92,246,.35),rgba(192,38,211,.3));pointer-events:none}
-.sliderHandle{position:absolute;top:2px;left:2px;border-radius:11px;background:linear-gradient(135deg,#8b5cf6,#7c3aed);display:grid;place-items:center;color:#fff;cursor:grab;box-shadow:0 6px 16px -6px rgba(139,92,246,.9);touch-action:none}
+.capimg{width:100%;max-width:240px;border-radius:13px;margin:0 auto 14px;display:block;box-shadow:0 10px 26px -14px #000}
+.prompt{font:700 23px var(--f-display);margin:0 0 18px;letter-spacing:-.01em}
+/* slider puzzle */
+.sliderWrap{margin:0 0 2px}
+.sliderImg{position:relative;width:100%;max-width:290px;margin:0 auto;border-radius:14px;overflow:hidden;box-shadow:0 14px 32px -16px #000}
+.sliderImg img{position:absolute;pointer-events:none;filter:drop-shadow(0 2px 4px rgba(0,0,0,.6))}
+.sliderImg img:first-child{top:0;left:0;filter:none}
+.sliderTrack{position:relative;width:100%;max-width:290px;height:48px;margin:14px auto 0;background:var(--surface-2);border:1px solid var(--line-soft);border-radius:14px}
+.sliderFill{position:absolute;top:0;bottom:0;left:0;border-radius:14px 0 0 14px;background:linear-gradient(135deg,rgba(139,92,246,.4),rgba(192,38,211,.32));pointer-events:none}
+.sliderHandle{position:absolute;top:2px;left:2px;border-radius:12px;background:linear-gradient(135deg,#8b5cf6,#7c3aed);display:grid;place-items:center;color:#fff;cursor:grab;box-shadow:0 8px 18px -6px rgba(139,92,246,.95);touch-action:none;transition:box-shadow .2s}
+.sliderHandle:hover{box-shadow:0 10px 22px -4px rgba(139,92,246,1)}
 .sliderHandle:active{cursor:grabbing}
 .sliderHandle svg{width:18px;height:18px}
-.sliderHint{text-align:center;color:var(--dim);font-size:12.5px;margin-top:8px}
-.counter{color:var(--dim);font-size:13px;margin-top:14px}
-.counter b{color:var(--accent-2)}
-@media (max-width:420px){.card{padding:20px}}
+.sliderHint{text-align:center;color:var(--dim);font-size:12px;margin-top:10px}
+.counter{color:var(--dim);font-size:12.5px;margin-top:16px;display:flex;align-items:center;justify-content:center;gap:6px}
+.counter b{color:var(--accent-2);font-weight:700}
+.counter svg{width:14px;height:14px}
+footer.pg{flex:none;text-align:center;padding:18px 0;color:var(--dim);font-size:12px}
 </style>
 </head>
 <body>
+<span class="orb orb1"></span><span class="orb orb2"></span>
 <header class="top"><div class="wrap"><a class="brand" href="/"><span class="brand-ico">H</span>Homura</a></div></header>
-<main class="wrap"><div id="app" class="center"></div></main>
+<main><div id="app" class="stage"></div></main>
+<footer class="pg">Secured by Homura · verification runs through Discord</footer>
 <script>
 const $=s=>document.querySelector(s);
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function md(s){return esc(s).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>")}
 function safeImg(u){return typeof u==="string"&&/^(https:\/\/|data:image\/)/.test(u)}
+
 const I={
  discord:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M19.6 5.3A16.5 16.5 0 0015.5 4l-.2.4c1.5.4 2.2 1 3 1.6a11.4 11.4 0 00-9.6-.1c.8-.7 1.7-1.3 3.2-1.7L11.7 4a16.4 16.4 0 00-4.1 1.3C5 9.2 4.3 13 4.6 16.7a16.6 16.6 0 005 2.5l1-1.7a10.7 10.7 0 01-1.7-.8l.4-.3c3.3 1.5 6.8 1.5 10 0l.4.3c-.5.3-1.1.6-1.7.8l1 1.7a16.6 16.6 0 005-2.5c.4-4.3-.7-8-2.7-11.4zM9.3 14.5c-1 0-1.8-.9-1.8-2s.8-2 1.8-2 1.8.9 1.8 2-.8 2-1.8 2zm5.4 0c-1 0-1.8-.9-1.8-2s.8-2 1.8-2 1.8.9 1.8 2-.8 2-1.8 2z"/></svg>',
  drag:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6l-4 6 4 6M16 6l4 6-4 6"/></svg>',
- check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'
+ check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+ checkBig:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+ shield:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v6c0 4.5-3 7.8-7 9-4-1.2-7-4.5-7-9V6l7-3z"/><path d="M9 12.3l2 2 4-4.3"/></svg>',
+ door:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 4h4a1 1 0 011 1v14a1 1 0 01-1 1h-4M3 12h11M11 8l4 4-4 4"/></svg>',
+ moon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8.5 8.5 0 019.5 4a8.5 8.5 0 1010.5 10.5z"/></svg>',
+ wrench:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 00-5.4 5l-6 6 2.4 2.4 6-6a4 4 0 005-5.4L14 10l-2-2 2.7-2.7z"/></svg>',
+ clock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg>',
+ alert:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4.5M12 17h.01"/><path d="M10.3 3.9L2.5 17.8A1.6 1.6 0 003.9 20h16.2a1.6 1.6 0 001.4-2.2L13.7 3.9a1.6 1.6 0 00-3.4 0z"/></svg>',
+ link:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 15l6-6M8.5 7.5L10 6a3.5 3.5 0 015 5l-1.5 1.5M15.5 16.5L14 18a3.5 3.5 0 01-5-5l1.5-1.5"/></svg>',
+ gear:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 13.5a1.8 1.8 0 00.4 2l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.8 1.8 0 00-2-.4 1.8 1.8 0 00-1.1 1.6v.2a2 2 0 11-4 0v-.1a1.8 1.8 0 00-1.2-1.7 1.8 1.8 0 00-2 .4l-.1.1a2 2 0 112.8-2.8l.1.1a1.8 1.8 0 002 .4h0a1.8 1.8 0 001.1-1.6V13a2 2 0 114 0v.1c0 .7.4 1.3 1.1 1.6z"/></svg>',
+ lock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg>',
+ bolt:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 3L4 14h6l-1 7 9-11h-6l1-7z"/></svg>',
+ book:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 016.5 3H20v15H6.5A2.5 2.5 0 004 20.5v-15z"/><path d="M4 18.5A2.5 2.5 0 016.5 16H20"/></svg>',
+ chat:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 01-11.5 7.2L4 20l1-5A8 8 0 1121 12z"/></svg>',
+ calc:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01"/></svg>',
+ user:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.4"/><path d="M5 20c0-3.3 3.1-6 7-6s7 2.7 7 6"/></svg>',
+ help:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.3 9.3a2.7 2.7 0 115.2 1.1c-.5 1-1.7 1.3-2.1 2.3M12 17h.01"/></svg>',
+ people:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M3 19c0-2.8 2.7-5 6-5s6 2.2 6 5"/><circle cx="17" cy="9" r="2.4"/><path d="M15.5 19c0-2-1.4-3.6-3.3-4.4"/></svg>'
 };
+
+function badge(icon,kind,pulse,small){return '<div class="badge '+(kind||"accent")+(pulse?" pulse":"")+(small?" small":"")+'">'+icon+'</div>'}
 function dial(size){
  return '<div class="dial" style="--d:'+size+'px"><svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="dg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b79cff"/><stop offset="1" stop-color="#f0abfc"/></linearGradient></defs>'
   +'<circle class="d-base" cx="50" cy="50" r="42"/><circle class="d-arc" cx="50" cy="50" r="42" stroke="url(#dg)"/></svg></div>';
@@ -120,7 +184,7 @@ function srvIcon(g){return '<span class="ico">'+(safeImg(g.icon)?'<img alt="" sr
 const GID=(()=>{const v=new URLSearchParams(location.search).get("g")||"";return /^\d{15,21}$/.test(v)?v:null})();
 const LOGIN_ERR={not_configured:"The login is not set up on this website yet.",denied:"You cancelled the Discord login.",state:"The login expired. Please try again.",token:"Discord did not accept the login. Please try again.",discord:"Could not read your Discord account. Please try again.",failed:"Something went wrong while logging in. Please try again."};
 
-const S={phase:"boot",me:null,info:null,challenge:null,busy:false,loginErr:null,err:null,challengeErr:null};
+const S={phase:"boot",me:null,info:null,challenge:null,busy:false,loginErr:null,err:null,challengeErr:null,_confetti:false};
 
 async function api(op,extra){
  try{
@@ -186,72 +250,75 @@ async function submitChallenge(answer){
 
 function loginUrl(){return "/api/auth/login?next="+encodeURIComponent("/verify.html?g="+GID)}
 
-function viewLoading(label){return dial(84)+'<p class="sub">'+esc(label||"One moment\u2026")+'</p>'}
+function viewLoading(label){return dial(72)+'<p class="sub">'+esc(label||"One moment\u2026")+'</p>'}
 
 function viewBadLink(){
- return '<div class="card"><h1>This link isn\'t valid</h1><p class="sub">The verification link is missing its server, or the id in it isn\'t right. Please use the link your server gave you, or ask a moderator for a fresh one.</p><a class="btn ghost" href="/">Back to Homura</a></div>';
+ return '<div class="card">'+badge(I.link,"bad")+'<h1>This link isn\'t valid</h1><p class="sub">The verification link is missing its server, or the id in it isn\'t right. Please use the link your server gave you, or ask a moderator for a fresh one.</p><div class="gap"></div><a class="btn ghost" href="/">Back to Homura</a></div>';
 }
 
 function viewSetup(){
  const m=S.me||{};
- let help='<details style="text-align:left;margin-top:16px;color:var(--dim);font-size:13px"><summary style="cursor:pointer;color:var(--muted)">I own this site: how do I finish setup?</summary><ol style="padding-left:18px;line-height:1.7">';
+ let help='<details style="text-align:left;margin-top:16px;color:var(--dim);font-size:12.5px"><summary style="cursor:pointer;color:var(--muted)">I own this site: how do I finish setup?</summary><ol style="padding-left:18px;line-height:1.8">';
  if(!m.loginReady)help+='<li>In Vercel, add <code>DISCORD_CLIENT_SECRET</code> and <code>SESSION_SECRET</code> (32+ random characters) under Environment Variables.</li>';
  if(!m.botReady)help+='<li>Add <code>BOT_API_SECRET</code> (same value as <code>DASHBOARD_SECRET</code> in the bot\'s .env) and <code>BOT_API_URL</code>.</li>';
  help+='<li>Redeploy, then reload this page.</li></ol></details>';
- return '<div class="card"><h1>Verification isn\'t set up yet</h1><p class="sub">The website owner hasn\'t finished connecting the dashboard'+(!m.loginReady?' (Discord login)':'')+(!m.botReady?' (bot connection)':'')+'. Please check back soon, or tell a moderator.</p>'+help+'</div>';
+ return '<div class="card">'+badge(I.gear,"accent")+'<h1>Verification isn\'t set up yet</h1><p class="sub">The website owner hasn\'t finished connecting the dashboard'+(!m.loginReady?' (Discord login)':'')+(!m.botReady?' (bot connection)':'')+'. Please check back soon, or tell a moderator.</p>'+help+'</div>';
 }
 
 function viewLogin(){
- return '<div class="card"><h1>Verify your Discord account</h1><p class="sub">Log in with Discord so Homura can confirm it\'s really you, then you can complete the check for this server.</p>'
- +(S.loginErr?'<div class="banner bad" role="alert">'+esc(LOGIN_ERR[S.loginErr]||"Login failed.")+'</div>':'')
- +'<a class="btn" href="'+loginUrl()+'">'+I.discord+'Connect Discord</a>'
+ return '<div class="card">'+badge(I.discord,"accent")+'<h1>Verify your Discord account</h1><p class="sub">Log in with Discord so Homura can confirm it\'s really you, then complete the check for this server.</p>'
+ +(S.loginErr?'<div class="banner bad" role="alert">'+I.alert+'<span>'+esc(LOGIN_ERR[S.loginErr]||"Login failed.")+'</span></div>':'<div class="gap"></div>')
+ +'<a class="btn" href="'+loginUrl()+'">'+I.discord+'<span>Connect Discord</span></a>'
  +'<p class="fine" style="margin-top:16px">We only read your Discord id, name and avatar to check you against this server. Nothing is posted for you.</p></div>';
 }
 
 function viewError(){
  const e=S.err||{};
- return '<div class="card"><h1>Something went wrong</h1><div class="banner bad" role="alert">'+esc(e.error||"Homura couldn't be reached right now.")+'</div><button class="btn" data-go="retry">Try again</button></div>';
+ return '<div class="card">'+badge(I.alert,"bad")+'<h1>Something went wrong</h1><div class="banner bad" role="alert">'+I.alert+'<span>'+esc(e.error||"Homura couldn't be reached right now.")+'</span></div><button class="btn" data-go="retry">'+I.check+'<span>Try again</span></button></div>';
 }
 
 const STATUS_CARD={
- not_member:{title:"Join the server first",body:"You need to be a member of this server before you can verify. Join, then come back here.",action:"Open Discord"},
- off:{title:"Verification is off",body:"This server has verification turned off right now. Please check back later or ask a moderator.",action:null},
- not_ready:{title:"Still being set up",body:"This server hasn't finished setting up verification yet. Please tell a moderator.",action:null},
- verified:{title:"You're already verified",body:"Nothing left to do here \u2014 you already have access.",action:"Open Discord"},
- pending:{title:"Request sent",body:"Your request is waiting for a moderator to review. You'll get access once it's approved.",action:null}
+ not_member:{title:"Join the server first",body:"You need to be a member of this server before you can verify. Join, then come back here.",action:"Open Discord",icon:I.door,kind:"accent"},
+ off:{title:"Verification is off",body:"This server has verification turned off right now. Please check back later or ask a moderator.",action:null,icon:I.moon,kind:"warn"},
+ not_ready:{title:"Still being set up",body:"This server hasn't finished setting up verification yet. Please tell a moderator.",action:null,icon:I.wrench,kind:"warn"},
+ verified:{title:"You're already verified",body:"Nothing left to do here — you already have access.",action:"Open Discord",icon:I.checkBig,kind:"good"},
+ pending:{title:"Request sent",body:"Your request is waiting for a moderator to review. You'll get access once it's approved.",action:null,icon:I.clock,kind:"accent"}
 };
+
+const KIND_ICON={button:I.bolt,manual:I.user,rules:I.book,captcha:I.lock,math:I.calc,word:I.chat,question:I.help,slider:I.lock};
 
 function viewInfo(){
  const d=S.info,g=d.guild,st=d.status;
  let head='<div class="ghead">'+srvIcon(g)+'<div class="t"><b>'+esc(g.name)+'</b><span>'+Number(g.members||0).toLocaleString()+' members</span></div></div>';
  if(st!=="ready"){
-  const c=STATUS_CARD[st]||{title:"Not available",body:"This check isn't available right now.",action:null};
-  return '<div class="card">'+head+'<h1>'+esc(c.title)+'</h1><p class="sub">'+esc(c.body)+'</p>'
-   +(c.action?'<a class="btn" href="'+esc(d.discordUrl)+'" target="_blank" rel="noopener">'+c.action+'</a>':'')
-   +'<button class="btn ghost" style="margin-top:10px" data-go="refresh">Refresh</button></div>';
+  const c=STATUS_CARD[st]||{title:"Not available",body:"This check isn't available right now.",action:null,icon:I.alert,kind:"bad"};
+  return '<div class="card">'+head+badge(c.icon,c.kind,c.kind==="good")+'<h1'+(c.kind==="good"?' class="grad"':'')+'>'+esc(c.title)+'</h1><p class="sub">'+esc(c.body)+'</p><div class="gap"></div>'
+   +(c.action?'<a class="btn" href="'+esc(d.discordUrl)+'" target="_blank" rel="noopener">'+I.discord+'<span>'+c.action+'</span></a>':'')
+   +'<button class="btn ghost" style="margin-top:10px" data-go="refresh">'+I.clock+'<span>Refresh</span></button></div>';
  }
  let warn="";
- if(d.needsAvatar)warn+='<div class="banner warn">Please set a profile picture on your Discord account, then refresh this page.</div>';
- if(d.accountDaysLeft)warn+='<div class="banner warn">Your Discord account needs to be '+d.accountDaysLeft+' more day'+(d.accountDaysLeft===1?"":"s")+' old before you can verify here.</div>';
+ if(d.needsAvatar)warn+='<div class="banner warn">'+I.alert+'<span>Please set a profile picture on your Discord account, then refresh this page.</span></div>';
+ if(d.accountDaysLeft)warn+='<div class="banner warn">'+I.clock+'<span>Your Discord account needs to be '+d.accountDaysLeft+' more day'+(d.accountDaysLeft===1?"":"s")+' old before you can verify here.</span></div>';
  const blocked=!!(d.needsAvatar||d.accountDaysLeft);
- const err=S.err?'<div class="banner bad" role="alert">'+esc(S.err.error||"That didn't work.")+'</div>':"";
- return '<div class="card">'+head+'<h1>'+md(d.title)+'</h1><p class="sub">'+md(d.description)+'</p>'
-  +(d.kind==="rules"&&d.rulesText?'<div class="rulesbox">'+md(d.rulesText)+'</div>':"")
+ const err=S.err?'<div class="banner bad" role="alert">'+I.alert+'<span>'+esc(S.err.error||"That didn't work.")+'</span></div>':"";
+ return '<div class="card">'+head+badge(I.shield,"accent")+'<h1>'+md(d.title)+'</h1><p class="sub">'+md(d.description)+'</p>'
+  +(d.kind==="rules"&&d.rulesText?'<div class="rulesbox">'+md(d.rulesText)+'</div>':'<div class="gap"></div>')
   +warn+err
   +'<button class="btn" data-go="start"'+(blocked?" disabled":"")+'>'+I.check+'<span>'+(d.kind==="manual"?"Request access":"Verify")+'</span></button>'
-  +(d.count!=null?'<p class="counter"><b>'+Number(d.count).toLocaleString()+'</b> members verified</p>':"")
+  +(d.count!=null?'<p class="counter">'+I.people+'<b>'+Number(d.count).toLocaleString()+'</b> members verified</p>':"")
   +'</div>';
 }
 
 function viewChallenge(){
- const c=S.challenge,err=S.challengeErr?'<div class="banner bad" role="alert">'+esc(S.challengeErr)+'</div>':"";
+ const c=S.challenge,err=S.challengeErr?'<div class="banner bad" role="alert">'+I.alert+'<span>'+esc(S.challengeErr)+'</span></div>':"";
+ const top=badge(KIND_ICON[c.kind]||I.shield,"accent","",true);
  let body="",foot="";
  if(c.kind==="button"){
-  body='<p class="sub">Press the button to confirm you\'re not a bot.</p>';
+  body='<p class="sub">Press the button to confirm you\'re not a bot.</p><div class="gap"></div>';
   foot='<button class="btn" data-go="submit-plain">'+I.check+'<span>Verify</span></button>';
  }else if(c.kind==="manual"){
-  body='<p class="sub">Send a request. A moderator will review it.</p>';
-  foot='<button class="btn" data-go="submit-plain">Request access</button>';
+  body='<p class="sub">Send a request. A moderator will review it.</p><div class="gap"></div>';
+  foot='<button class="btn" data-go="submit-plain"><span>Request access</span></button>';
  }else if(c.kind==="rules"){
   body='<label class="check"><input type="checkbox" id="rulesOk">I have read and accept the rules</label>';
   foot='<button class="btn" id="rulesBtn" data-go="submit-rules" disabled>'+I.check+'<span>I accept</span></button>';
@@ -263,24 +330,25 @@ function viewChallenge(){
   body='<p class="prompt">'+esc(c.prompt)+'</p><input type="text" id="ans" inputmode="numeric" autocomplete="off" placeholder="Your answer">';
   foot='<button class="btn" data-go="submit-input">'+I.check+'<span>Verify</span></button>';
  }else if(c.kind==="word"){
-  body='<p class="sub">Type the secret word \u2014 check the server\u2019s rules or announcements.</p><input type="text" id="ans" autocomplete="off" placeholder="Secret word">';
+  body='<p class="sub">Type the secret word — check the server\u2019s rules or announcements.</p><input type="text" id="ans" autocomplete="off" placeholder="Secret word">';
   foot='<button class="btn" data-go="submit-input">'+I.check+'<span>Verify</span></button>';
  }else if(c.kind==="question"){
   body='<p class="prompt">'+esc(c.prompt)+'</p><input type="text" id="ans" autocomplete="off" placeholder="Your answer">';
   foot='<button class="btn" data-go="submit-input">'+I.check+'<span>Verify</span></button>';
  }else if(c.kind==="slider"){
-  body='<div class="sliderWrap"><div class="sliderImg" id="slImg" style="aspect-ratio:'+c.w+'/'+c.h+'"><img src="'+esc(c.image)+'" style="width:100%;height:100%"><img id="slPiece" src="'+esc(c.piece)+'" style="width:'+c.p+'px;height:'+c.p+'px;top:'+(c.y/c.h*100)+'%;left:0"></div>'
-   +'<div class="sliderTrack" id="slTrack"><div class="sliderFill" id="slFill"></div><div class="sliderHandle" id="slHandle" tabindex="0" role="slider" aria-label="Slide to verify" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">'+I.drag+'</div></div><p class="sliderHint">Slide the piece into the gap</p></div>';
+  body='<p class="sub" style="margin-bottom:16px">Slide the piece into the gap to continue.</p><div class="sliderWrap"><div class="sliderImg" id="slImg" style="aspect-ratio:'+c.w+'/'+c.h+'"><img src="'+esc(c.image)+'" style="width:100%;height:100%"><img id="slPiece" src="'+esc(c.piece)+'" style="width:'+c.p+'px;height:'+c.p+'px;top:'+(c.y/c.h*100)+'%;left:0"></div>'
+   +'<div class="sliderTrack" id="slTrack"><div class="sliderFill" id="slFill"></div><div class="sliderHandle" id="slHandle" tabindex="0" role="slider" aria-label="Slide to verify" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">'+I.drag+'</div></div><p class="sliderHint">Drag with mouse, touch, or arrow keys</p></div>';
   foot="";
  }
- return '<div class="card">'+err+body+foot+'</div>';
+ return '<div class="card">'+top+err+body+foot+'</div>';
 }
 
-function viewLocked(){return '<div class="card"><h1>Paused</h1><p class="sub">'+esc(S.lockMsg||"Too many wrong answers. Please wait and try again.")+'</p><button class="btn ghost" data-go="refresh">Back</button></div>'}
-function viewPendingSent(){return '<div class="card"><h1>Request sent</h1><p class="sub">'+esc(S.sentMsg||"A moderator will review it.")+'</p></div>'}
+function viewLocked(){return '<div class="card">'+badge(I.lock,"bad")+'<h1>Paused for a moment</h1><p class="sub">'+esc(S.lockMsg||"Too many wrong answers. Please wait and try again.")+'</p><div class="gap"></div><button class="btn ghost" data-go="refresh">'+I.clock+'<span>Back</span></button></div>'}
+function viewPendingSent(){return '<div class="card">'+badge(I.clock,"accent",true)+'<h1>Request sent</h1><p class="sub">'+esc(S.sentMsg||"A moderator will review it.")+'</p></div>'}
 function viewVerified(){
- return '<div class="card"><h1>You\'re verified \uD83C\uDF89</h1><p class="sub">'+md(S.successMsg||"Welcome in.")+'</p>'
-  +(S.info&&S.info.discordUrl?'<a class="btn" href="'+esc(S.info.discordUrl)+'" target="_blank" rel="noopener">Open Discord</a>':"")+'</div>';
+ if(!S._confetti){S._confetti=true;requestAnimationFrame(confettiBurst)}
+ return '<div class="card">'+badge(I.checkBig,"good",true)+'<h1 class="grad">You\u2019re verified</h1><p class="sub">'+md(S.successMsg||"Welcome in.")+'</p><div class="gap"></div>'
+  +(S.info&&S.info.discordUrl?'<a class="btn" href="'+esc(S.info.discordUrl)+'" target="_blank" rel="noopener">'+I.discord+'<span>Open Discord</span></a>':"")+'</div>';
 }
 
 function render(){
@@ -297,6 +365,8 @@ function render(){
  else if(S.phase==="pendingSent")h=viewPendingSent();
  else if(S.phase==="verified")h=viewVerified();
  app.innerHTML=h;
+ const card=app.querySelector(".card");
+ if(card)requestAnimationFrame(()=>requestAnimationFrame(()=>card.classList.add("in")));
  if(S.busy)app.querySelectorAll(".btn").forEach(b=>{b.disabled=true;if(b.dataset.go==="start"||(b.dataset.go&&b.dataset.go.indexOf("submit")===0))b.classList.add("busy")});
  if(S.phase==="challenge"&&S.challenge&&S.challenge.kind==="rules"){
   const cb=$("#rulesOk"),bt=$("#rulesBtn");
@@ -339,6 +409,51 @@ function setupSlider(){
   else if(e.key==="ArrowLeft"){e.preventDefault();setX((parseFloat(handle.style.left)||0)-step)}
   else if(e.key==="Enter"||e.key===" "){e.preventDefault();up()}
  });
+}
+
+function confettiBurst(){
+ const canvas=document.createElement("canvas");
+ canvas.style.cssText="position:fixed;inset:0;pointer-events:none;z-index:50";
+ document.body.appendChild(canvas);
+ const ctx=canvas.getContext("2d");
+ const dpr=Math.min(window.devicePixelRatio||1,2);
+ function resize(){canvas.width=innerWidth*dpr;canvas.height=innerHeight*dpr;canvas.style.width=innerWidth+"px";canvas.style.height=innerHeight+"px";ctx.setTransform(dpr,0,0,dpr,0,0)}
+ resize();
+ const onResize=()=>resize();window.addEventListener("resize",onResize);
+ const colors=["#8b5cf6","#c026d3","#f0abfc","#34d399","#fbbf24","#60a5fa"];
+ const originY=Math.min(innerHeight*0.3,220);
+ const N=innerWidth<480?60:100;
+ const parts=Array.from({length:N},()=>({
+  x:innerWidth/2+(Math.random()-.5)*140,
+  y:originY+(Math.random()-.5)*30,
+  vx:(Math.random()-.5)*9,
+  vy:-Math.random()*10-5,
+  g:.26+Math.random()*.16,
+  size:4+Math.random()*4.5,
+  rot:Math.random()*Math.PI*2,
+  vr:(Math.random()-.5)*.35,
+  color:colors[(Math.random()*colors.length)|0],
+  life:1
+ }));
+ let start=null;
+ function frame(ts){
+  if(!start)start=ts;
+  const t=ts-start;
+  ctx.clearRect(0,0,innerWidth,innerHeight);
+  let alive=false;
+  for(const p of parts){
+   p.vy+=p.g;p.x+=p.vx;p.y+=p.vy;p.rot+=p.vr;p.life-=.008;
+   if(p.life>0&&p.y<innerHeight+40){
+    alive=true;
+    ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rot);ctx.globalAlpha=Math.max(p.life,0);
+    ctx.fillStyle=p.color;ctx.fillRect(-p.size/2,-p.size/2,p.size,p.size*.6);
+    ctx.restore();
+   }
+  }
+  if(alive&&t<4200)requestAnimationFrame(frame);
+  else{canvas.remove();window.removeEventListener("resize",onResize)}
+ }
+ requestAnimationFrame(frame);
 }
 
 boot();
