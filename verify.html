@@ -1,474 +1,1284 @@
-<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#06040c">
-<meta name="robots" content="noindex">
-<title>Verify · Homura</title>
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=JetBrains+Mono:wght@400;500&family=Manrope:wght@400..700&display=swap" rel="stylesheet">
-<style>
-:root{
---bg:#06040c;--surface:#0e0a1e;--surface-2:#151030;--surface-3:#1e1744;
---line:#2a1f52;--line-soft:#1a1335;
---text:#efeafd;--muted:#bab2d8;--dim:#8a81aa;
---accent:#8b5cf6;--accent-2:#b79cff;--rose:#f0abfc;
---good:#34d399;--warn:#fbbf24;--bad:#fb7185;
---ease:cubic-bezier(.22,.9,.28,1);
---f-display:"Bricolage Grotesque","Segoe UI",system-ui,sans-serif;
---f-body:"Manrope","Segoe UI",system-ui,sans-serif;
---f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
-color-scheme:dark;
+"""
+cogs/dashboard_api.py  -  backend for the Homura website dashboard ("Connect Discord").
+
+HOW IT FITS TOGETHER
+    Browser  ->  Vercel (/api/dash, checks the Discord login)  ->  this file (on the bot)
+
+    * The website NEVER talks to the database. Vercel signs every request with the shared
+      secret DASHBOARD_SECRET and tells this file which Discord user is asking.
+    * THIS FILE re-checks the user against the real server before it does anything, so even a
+      hacked website could not give someone power in a server they do not own.
+    * It reuses the same code the Discord commands use (antinuke_core / antiraid), so the
+      dashboard and the commands always agree.
+
+WHO CAN DO WHAT (same rules as the commands, never looser)
+    owner   server owner                 -> everything, including extra owners and Anti-Raid settings
+    extra   antinuke extra owner         -> Antinuke, whitelist, raid mode
+    admin   Administrator / Manage Server -> can OPEN the server and look, but cannot change anything
+    (anyone else does not even see the server)
+    Bot owners get NO automatic access, unless you set DASHBOARD_BOT_OWNER_ACCESS=1 in the .env.
+
+VERIFICATION (cogs/verification.py)
+    Members verify on the website: ops v_info / v_start / v_submit. Anyone logged in with Discord may call
+    them, but only for THEIR OWN account (the user id comes from the signed login) and only while they are
+    inside that server. Server settings (vf.* actions) can be changed by owner, extra owner and admins
+    (Administrator / Manage Server), the same people who can run /verify in Discord.
+
+SETUP
+    .env on the bot:   DASHBOARD_SECRET=<a long random string, the same one you put on Vercel>
+    No secret = the dashboard is OFF (every request is refused).
+    The routes are added to the stats server (cogs/stats_api.py) so no new port is needed.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import hashlib
+import hmac
+import json
+import logging
+import os
+import re
+import sys
+import time
+from collections import defaultdict, deque
+from typing import Any, Dict, List, Optional, Tuple
+
+import discord
+from aiohttp import web
+
+log = logging.getLogger("homura.dashboard")
+
+SECRET = os.getenv("DASHBOARD_SECRET", "").strip()
+BOT_OWNER_ACCESS = os.getenv("DASHBOARD_BOT_OWNER_ACCESS", "0").strip() == "1"
+
+MAX_SKEW_SECONDS = 120          # allowed clock difference between Vercel and the bot
+NONCE_TTL = 300                 # a signed request can only be used once within this time
+RATE_READ = (90, 60)            # 90 reads  per 60 s per user
+RATE_WRITE = (40, 60)           # 40 writes per 60 s per user
+RATE_VERIFY = (40, 60)          # 40 member verification calls per 60 s per user
+MAX_HINT_GUILDS = 150
+MAX_WL_USERS = 100
+MAX_WL_ROLES = 50
+MAX_EXTRA_OWNERS = 25
+
+SNOWFLAKE = re.compile(r"^\d{15,21}$")
+
+
+def _sid(v: Any) -> Optional[int]:
+    """Discord id (string or int) -> int, or None when it is not a valid id."""
+    s = str(v).strip() if v is not None else ""
+    return int(s) if SNOWFLAKE.fullmatch(s) else None
+
+
+class DashError(Exception):
+    def __init__(self, msg: str, status: int = 400, code: str = "bad_request") -> None:
+        super().__init__(msg)
+        self.msg, self.status, self.code = msg, status, code
+
+
+# ═══════════════════════════════════════════════════════════════════
+#  The API
+# ═══════════════════════════════════════════════════════════════════
+AUDIT_DB = "db/dashboard_audit.db"
+
+# One-click setups. "all" means every AutoMod module.
+PRESETS = {
+    "basic": {"automod": ["Anti Spam", "Anti Invites", "Anti Mass Mention", "Anti NSFW Link", "Blacklist Word"],
+              "punish": "Auto Mute", "an_punish": "kick"},
+    "strict": {"automod": "all", "punish": "Kick", "an_punish": "ban"},
 }
-*{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--text);font:400 15px/1.6 var(--f-body);min-height:100vh;display:flex;flex-direction:column;-webkit-font-smoothing:antialiased;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
-body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:
-radial-gradient(900px 520px at 78% -8%,rgba(124,58,237,.34),transparent 62%),
-radial-gradient(700px 480px at -6% 38%,rgba(192,38,211,.14),transparent 60%),
-radial-gradient(800px 600px at 60% 112%,rgba(79,70,229,.16),transparent 62%),var(--bg)}
-a{color:var(--accent-2);text-decoration:none}a:hover{color:#fff}
-button,input{font:inherit;color:inherit}
-.wrap{max-width:1080px;margin:0 auto;padding:0 20px;width:100%}
-.top{background:rgba(6,4,12,.72);-webkit-backdrop-filter:blur(16px) saturate(1.3);backdrop-filter:blur(16px) saturate(1.3);border-bottom:1px solid var(--line-soft)}
-.top .wrap{display:flex;align-items:center;gap:14px;height:64px}
-.brand{font:700 20px var(--f-display);display:flex;align-items:center;gap:11px;margin-right:auto;letter-spacing:-.01em;background:linear-gradient(90deg,#fff,#d8c8ff 60%,var(--rose));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
-.brand img{width:36px;height:36px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 2px rgba(139,92,246,.75),0 0 20px -2px rgba(139,92,246,.85)}
-main{flex:1;display:grid;place-items:center;padding:34px 16px 48px}
-.card{width:100%;max-width:480px;background:linear-gradient(180deg,rgba(255,255,255,.04),rgba(255,255,255,0) 60%),rgba(14,10,30,.78);border:1px solid rgba(167,139,250,.2);border-radius:26px;padding:30px 28px;-webkit-backdrop-filter:blur(14px) saturate(1.25);backdrop-filter:blur(14px) saturate(1.25);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 30px 70px -30px rgba(0,0,0,.95),0 0 80px -40px rgba(139,92,246,.7);animation:pop .55s var(--ease) both}
-@keyframes pop{from{opacity:0;transform:translateY(14px) scale(.98)}}
-@keyframes fade{from{opacity:0}}
-@keyframes spin{to{transform:rotate(360deg)}}
-@keyframes shake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
-@keyframes draw{to{stroke-dashoffset:0}}
-@keyframes ring{from{transform:scale(.7);opacity:0}to{transform:scale(1);opacity:1}}
-h1{font:700 clamp(24px,5.4vw,30px)/1.15 var(--f-display);letter-spacing:-.02em;margin:0 0 8px}
-.sub{color:var(--muted);margin:0 0 20px}
-.fine{color:var(--dim);font-size:13px}
-.center{text-align:center}
-.steps{display:flex;align-items:center;gap:8px;margin:0 0 24px;font:600 12px var(--f-mono);color:var(--dim);letter-spacing:.02em}
-.steps .s{display:flex;align-items:center;gap:8px;white-space:nowrap}
-.steps .n{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--surface-2);border:1px solid var(--line);font-size:11px}
-.steps .s.on{color:var(--text)}.steps .s.on .n{background:linear-gradient(135deg,#8b5cf6,#c026d3);border-color:transparent;color:#fff;box-shadow:0 0 14px -2px rgba(168,85,247,.9)}
-.steps .s.done .n{background:rgba(52,211,153,.16);border-color:rgba(52,211,153,.4);color:var(--good)}
-.steps .bar{flex:1;height:1px;background:var(--line);min-width:12px}
-.srv{display:flex;align-items:center;gap:14px;margin:0 0 22px;padding:14px 16px;border-radius:18px;background:rgba(21,16,48,.7);border:1px solid var(--line-soft)}
-.srv .ico{width:52px;height:52px;border-radius:16px;overflow:hidden;flex:none;background:linear-gradient(135deg,#6d28d9,#c026d3);display:grid;place-items:center;font:700 18px var(--f-display);color:#fff}
-.srv .ico img{width:100%;height:100%;object-fit:cover}
-.srv b{display:block;font:700 17px/1.2 var(--f-display);overflow-wrap:anywhere}
-.srv small{color:var(--dim);font-size:13px}
-.who{display:flex;align-items:center;gap:10px;margin:0 0 18px;padding:6px 12px 6px 6px;border-radius:99px;background:var(--surface);border:1px solid var(--line-soft);font-size:13.5px;width:fit-content;max-width:100%}
-.who img,.who .ph{width:26px;height:26px;border-radius:50%;background:var(--surface-3);object-fit:cover;flex:none}
-.who span{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.who button{background:none;border:0;color:var(--dim);cursor:pointer;padding:0 0 0 4px;font-size:12.5px;text-decoration:underline;text-underline-offset:3px}
-.who button:hover{color:var(--accent-2)}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;border:0;border-radius:14px;padding:13px 22px;font-weight:700;cursor:pointer;text-decoration:none;color:#fff;background-image:linear-gradient(135deg,#8b5cf6,#6d28d9 60%,#c026d3);box-shadow:0 10px 28px -10px rgba(124,58,237,.9),inset 0 1px 0 rgba(255,255,255,.25);transition:transform .25s var(--ease),box-shadow .25s,filter .25s,opacity .2s}
-.btn:hover{color:#fff;transform:translateY(-2px);filter:brightness(1.08)}
-.btn:active{transform:translateY(0)}
-.btn.block{width:100%}
-.btn.ghost{background:rgba(255,255,255,.04);background-image:none;border:1px solid var(--line);box-shadow:none}
-.btn.ghost:hover{border-color:rgba(167,139,250,.6);background:rgba(139,92,246,.12)}
-.btn[disabled]{opacity:.45;cursor:not-allowed;transform:none;filter:none;pointer-events:none}
-.btn svg{width:18px;height:18px}
-.btn .spin{width:16px;height:16px;border-radius:50%;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;animation:spin .7s linear infinite}
-.btn:focus-visible,input:focus-visible,summary:focus-visible,.who button:focus-visible{outline:2px solid #c4b5fd;outline-offset:2px}
-input[type=text]{width:100%;background:rgba(10,7,22,.7);border:1px solid var(--line);border-radius:14px;padding:13px 15px;font-size:17px;transition:border-color .25s,box-shadow .25s}
-input[type=text]:focus{border-color:var(--accent);box-shadow:0 0 0 4px rgba(139,92,246,.18);outline:none}
-input.code{font-family:var(--f-mono);letter-spacing:.28em;text-transform:uppercase;text-align:center;font-size:21px}
-label.l{display:block;font-weight:600;margin:0 0 8px}
-.field{margin:0 0 16px}
-.err{margin:0 0 14px;padding:11px 14px;border-radius:14px;border:1px solid rgba(251,113,133,.35);background:rgba(251,113,133,.08);color:#fda4af;font-size:14px}
-.err.shake{animation:shake .45s}
-.note{margin:0 0 14px;padding:11px 14px;border-radius:14px;border:1px solid rgba(251,191,36,.32);background:rgba(251,191,36,.06);color:#fcd34d;font-size:14px}
-.desc{color:var(--muted);margin:0 0 20px;overflow-wrap:anywhere}
-.desc b{color:var(--text)}
-.cap{display:flex;gap:10px;align-items:stretch;margin:0 0 14px}
-.cap .pic{flex:1;min-width:0;border-radius:14px;overflow:hidden;background:#f1ecff;display:grid;place-items:center;border:1px solid var(--line)}
-.cap img{display:block;width:100%;height:auto;max-height:96px;object-fit:contain;user-select:none;-webkit-user-drag:none}
-.cap .btn{padding:0 14px}
-.math{font:700 clamp(34px,10vw,46px)/1 var(--f-mono);text-align:center;margin:6px 0 20px;letter-spacing:.04em;background:linear-gradient(90deg,#fff,var(--accent-2),var(--rose));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
-.q{font:700 20px/1.3 var(--f-display);margin:0 0 14px;overflow-wrap:anywhere}
-.rules{max-height:230px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;background:rgba(10,7,22,.7);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:0 0 14px;color:var(--muted);font-size:14.5px}
-.rules b{color:var(--text)}
-.agree{display:flex;gap:12px;align-items:flex-start;margin:0 0 16px;cursor:pointer;user-select:none}
-.agree input{appearance:none;-webkit-appearance:none;width:24px;height:24px;border-radius:8px;border:1px solid var(--line);background:var(--surface-2);flex:none;margin:1px 0 0;cursor:pointer;display:grid;place-items:center;transition:background .2s,border-color .2s,box-shadow .2s}
-.agree input:checked{background:linear-gradient(135deg,#8b5cf6,#c026d3);border-color:transparent;box-shadow:0 0 16px -3px rgba(168,85,247,.9)}
-.agree input:checked::after{content:"";width:6px;height:11px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:rotate(45deg) translate(-1px,-1px)}
-.agree input:focus-visible{outline:2px solid #c4b5fd;outline-offset:2px}
-.big{display:grid;place-items:center;margin:4px auto 22px;width:96px;height:96px;position:relative}
-.big svg{width:100%;height:100%;overflow:visible}
-.big .bg{fill:rgba(52,211,153,.12);stroke:rgba(52,211,153,.5);stroke-width:2;animation:ring .5s var(--ease) both}
-.big .ck{fill:none;stroke:var(--good);stroke-width:5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:60;stroke-dashoffset:60;animation:draw .55s .25s var(--ease) forwards}
-.big.wait .bg{fill:rgba(251,191,36,.1);stroke:rgba(251,191,36,.5)}
-.big.wait .ck{stroke:var(--warn)}
-.big.stop .bg{fill:rgba(251,113,133,.1);stroke:rgba(251,113,133,.5)}
-.big.stop .ck{stroke:var(--bad)}
-.dial{position:relative;width:120px;aspect-ratio:1;margin:0 auto 22px}
-.dial svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-.dial .a{fill:none;stroke:url(#dg);stroke-width:3;stroke-linecap:round;stroke-dasharray:170 410;transform-box:view-box;transform-origin:50% 50%;animation:spin 1.6s linear infinite}
-.dial .b{fill:none;stroke:rgba(255,255,255,.07);stroke-width:1.6}
-.dial img{position:absolute;inset:15%;width:70%;height:70%;border-radius:50%;object-fit:cover;box-shadow:0 0 0 2px rgba(183,156,255,.6),0 0 40px -6px rgba(139,92,246,.9)}
-.row{display:flex;gap:10px;flex-wrap:wrap}
-.row .btn{flex:1}
-.pillrow{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:0 0 20px}
-.pill{display:inline-flex;align-items:center;gap:6px;font:600 11.5px/1 var(--f-mono);padding:6px 10px;border-radius:8px;background:var(--surface-2);color:var(--muted);border:1px solid var(--line-soft)}
-.pill.good{background:rgba(52,211,153,.1);color:var(--good);border-color:rgba(52,211,153,.22)}
-.btn.sm{padding:8px 14px;font-size:13px;border-radius:11px}
-.pz{position:relative;width:100%;max-width:340px;margin:0 auto 14px;aspect-ratio:2/1;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#150f30;user-select:none;-webkit-user-select:none;touch-action:none}
-.pz.shake{animation:shake .45s}
-.pz .bg{display:block;width:100%;height:100%;-webkit-user-drag:none;pointer-events:none}
-.pz .pc{position:absolute;pointer-events:none;filter:drop-shadow(0 2px 6px rgba(0,0,0,.6));-webkit-user-drag:none}
-.trk{position:relative;max-width:340px;margin:0 auto 14px;height:48px;border-radius:99px;background:rgba(10,7,22,.75);border:1px solid var(--line);touch-action:none;user-select:none;-webkit-user-select:none}
-.trk .fill{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:99px;background:linear-gradient(90deg,rgba(139,92,246,.4),rgba(192,38,211,.28))}
-.trk .hint{position:absolute;inset:0;display:grid;place-items:center;color:var(--dim);font-size:14px;pointer-events:none;transition:opacity .2s}
-.trk .knob{position:absolute;left:-1px;top:-1px;width:52px;height:48px;border-radius:99px;border:0;padding:0;cursor:grab;background-image:linear-gradient(135deg,#8b5cf6,#6d28d9 60%,#c026d3);box-shadow:0 8px 22px -8px rgba(124,58,237,.95),inset 0 1px 0 rgba(255,255,255,.3);display:grid;place-items:center;color:#fff;touch-action:none;will-change:transform}
-.trk .knob:active{cursor:grabbing}.trk .knob svg{width:22px;height:22px}
-.trk.busy .knob{opacity:.7}
-footer{padding:20px 0 30px;color:var(--dim);font-size:13px;border-top:1px solid var(--line-soft)}
-footer .wrap{display:flex;gap:18px;flex-wrap:wrap}footer .sp{margin-right:auto}footer a{color:var(--dim)}footer a:hover{color:var(--accent-2)}
-.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-@media (max-width:520px){.card{padding:24px 18px;border-radius:22px}.steps .s span.t{display:none}.steps .s.on span.t{display:inline}}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}.big .ck{stroke-dashoffset:0}}
-</style>
-</head>
-<body>
-<header class="top"><div class="wrap"><a class="brand" href="/"><img src="data:image/jpeg;base64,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" alt="">Homura</a></div></header>
-<main><div class="card" id="card" aria-live="polite"></div></main>
-<footer><div class="wrap"><span class="sp">Homura verification</span><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a><a href="/">Back to site</a></div></footer>
-<script>
-(()=>{
-"use strict";
-const $=(s,r=document)=>r.querySelector(s);
-const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const rich=t=>esc(t).replace(/\*\*([^*\n]+?)\*\*/g,"<b>$1</b>").replace(/\n/g,"<br>");
-const safeImg=u=>typeof u==="string"&&/^https:\/\/cdn\.discordapp\.com\//.test(u)?u:"";
-const AV="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAYEBQYFBAYGBQYHBwYIChAKCgkJChQODwwQFxQYGBcUFhYaHSUfGhsjHBYWICwgIyYnKSopGR8tMC0oMCUoKSj/2wBDAQcHBwoIChMKChMoGhYaKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCj/wgARCAG4AbgDASIAAhEBAxEB/8QAGwAAAgMBAQEAAAAAAAAAAAAAAAECAwQFBgf/xAAYAQEBAQEBAAAAAAAAAAAAAAAAAQIDBf/aAAwDAQACEAMQAAAB8ZFL0cNJAhAhDmdCNHJp6629F5ZbMPN76WEYqZldTAiEe7yZctgahU6kuAMOPs8wOlk1jQUgBCBiATQOIhxu1CXzZfRgCBiBiDrJLcYkCEApGjIiNnpcVyw821Ha6Fbo5Vdpumt8r9hp5nLXP8tOvrkipVk1wkhWs9bOX0eebrYsK5YjaIGVWAAOLiMQkiLM3C9LyZeeBgAAAdNJdI0iBChpAa8faXree28Gn0eZ246XN0+cLPSYOoaPfVZ+W4eU08DWZx1+v08xy9fPLoz9eeRxdTDZLHcVcEahmhrktEVl04NUt5F2REDEDlEWVF8U82tWTlWRCREOiJbjQhpIYlLL0Hn+nWDO45PucLoVF4PWZafV+f8AezR57Xzc3yvpPTy1JeTOCZO36DuFXh+/rzfKcC/tdM8OG3FqOueKq+hn0AEbOdpwas3ck9QEDEDExpow8jv8DnUBmgBvSW8tIlaQAgvVdY0iG4ofuvJfXc3VqRNiWAp5PntG89z1PzZZfS34/vy7PJeo4Bi9H0PD154I9sHO0xjTJFOi7AYtmHXh0hHSAiGIG4hITqPB73HxcYHOgBsEtxiAEQCAQHQ7nU9/nXyvu+1UUaIitJK8G2aZ/E+7+Rbzr43o+L0zkuPX5vo+xF8ulHy71Hld4EU9M5d+TXDcSjk9Hk5sdGe7LplctrQSMQMAGgOX0+bLzhHOsQaxGoCAEAIgEz6j63xvsM7cUokkDSVSSipwu7I4VvbSec9GESz3eKrz9SO2DFqok0TI2yUBMmOcMVSizfdm1bTEIxAGKUuwTsWDfz5eYByoAaRLcYgAUNCGGmPde5836LOnESsSViVkiISSIYmOUGvP+b9XkdMA47zRormsqbKi3LfzIigwHF1r24d2jTLCm3BFE6nm9dwnuLndHlS4gONAC8RuAABqMurrS0u1+dzn22zl9LlsSFaEAAAACHJA/PdP5vc1ifXDEU0IrnVOM+30vtee/nlf0d5vxGj6x8o1nVty6emXCWRdPM05IBOOldl07hxuvw8WAHOgBcnLUjq7MNCnmUGqimWR6C7RXvFz+9jfJ6Us5oELJIAGAMdVXgWasVMeudDRqNCHVKEWKv0Gb7njeYjnfTqz016/5Z6TzDPQtgdMrI45qpnCARLu149W81cbpczFAOdADpeio831mnFEwA2mb1Cz9FkIqz03sPD+35bEKViYNCsjxE7vnvKcXWd2CF+pHYpagCBLKS0QoF2F0c7wbsuuVDrOTybIs9Cq3LuZ50zyUXGGIXZqy6d552SdfHQBDEF0U9QcvQ1i3KvpJLNljXkqnL7b2nl/U89xTjDMPmq9h53xlNz0eP6D0VfPPRfQudL5fgzjvLcTUaVZXGrXLExdKOg9A3j1Z8UnY43PoQvo0Jt5+znUNEAANBrlHNWUDlQAACeq3v8ASRyVYNTXjolmu/RdUJOuz3XovlUcb9z5vD2zj9fqTiXa4zze4cHnnb8DTX0wxG40RDEtObPNZiADK2MAAAED0Z7qtyTrGIhiBiDXz9mEBGKxAxB7Hkx5/WWUnQyq2xhuX10zIuVC30568tXS4VkvqbvOaK7ceXSujKO5AWoxRHiLc1XGIihZAA0ANAAQTgU0AAAAAA88oYoBAAABeo9LaUq3uRtjnNOaivK2NNkqevRZn1QekoOQpQROUSyRGBLGtubFvLUa9GbJCIYgYgYgaENoGgGIoaIcXAggxoAAAADfOMuuZTpYoXWHPOiGW+wqBMAjEnFTFIKHDPJblXSzRrFTMuiNfNnXDAATAAE0AANA0AxA0AQlCIgYoAAAAHRrnm6wrLcV64y6RxGDbqJMIziDFAshnpiylRxbJxsslQoK0ETEJICgTAAAUMToEDEA0QxFEJwliSWSAgAAA1O6XWV2oqZEqRASZXFbjPCNVeVRbULJiZCxolURUAgAG0xgagJwAUAQCYAhgAJgIHCSligyAUMQMQdNVx7Sdca4sUCWRFoy7q1xtPes041/TlpzK+sJw6fREvkur1ckVZJ54wR9f5bNpYpW00YFgJgAAEAmoBYASiESEAAKM4whGQAABpritpJOBop2V9OzpaqZ9pYVMsIKWwraWFYthAJEQoNFcnlq+/w+eoiMpAUAAAAACBiBiBxahidNAAKEpxhAZAA2PQAoAqXf5PY3LXW9yZBknAJuCJkQk4CzICWEA3+b6fTw8Kpw56YFAAAAAAAAQAAARkgYARalZFoKShARIDQaLRq5Ojspn2zYVupkAsIBMgFjrCZBknAJOAWWURivge08hytTi86YimIGIGIAAGgaAAEAQwUCagaBgKAIAU+jj6XSWSrfSTIMmQCbgEyDJkAmQZMgEyAWFYR3c7qYeSWvJz0xErEDEDEDEI0AAA0FkLIakQMaABASBIpAKCurVorl2zMg7JOAsyDJkAmRCZALCATIBMgFigJPHppjt+R9Pw+dyAY0AAAAmAAAhghiCd+bVvOUsqzWIlGiSZE0QGT25dHRe6LNyZEqZEJOATIhMgyREqTgEnAJkQkRCSSMvo/P9zE8stuLlpoAAgAGgAAAAAC2p1ozaadSAGKAAADUy+zMurUq56jnCJa6bCREJkQmQCZEJEQkRCREqREJqIFN2XL1Pj/X+WwpAxoAQAAAAAAACAAtsz6OszDXOgEACgmAFjnCWls870vUZahOES4qkTcCpkQkRCREJEWMQNxB1TRd0vPeyw8UNctAmAAAAIGAAAAhzgWNNAClYgABgDYbAFEgJzCwiFKQDYWAAADAAAAAQFHpQwz8AIiBjQgAAAAAAAAAAGBYIJQA/8QALRAAAgEDAwMEAgIDAQEBAAAAAQIDAAQRBRASICEwEzEyQBQiBlAVIzMkNEH/2gAIAQEAAQUC8KKXP6W6ySNIbaDiKkkEax5mOxOKH77k93XjSjdmxvJHimPa3H7eH/8ANzU8fE+dFLkyLApJY2kNGppRGBynlAwNs+odlVpHFo0VXPD1dnPEKM9Fx8rcYUeZhyEqcG8ornwWraPnIKmlEYdy7WicY6NPIZGUcRVnbPdsVis4r2U20XsKJxWObbFsGp/mvZdnbiPJMnJfLnG9snCORuCzSeo0Q5OOwq6nq0TCVZ2rXbsY7WAt6Mbu0j0WxXHio2Y4r2WvlNux5SbE9/Fcpg+a3TnJV1LzarIfvV1LxEY5OBVrbtdS/wCu1gh/2Saldi5nyKzkpb+jEWMjV3ZpU9IZ5PUI/bZ24rAN5Ww3ikHJT7+WyGFu5OK7WXwlfgjHJhg9Oo0aWS1gS0g9P8o6rLGTxQVa2bXbR6Xaxrfv6kuGqGOWc2/4dnAiteT0/eoxhdpmyVGBtce6HK+K4XD+WL9IZX5PtaH/AFXL8nsYvXu71h+VpVt6Udane+isSNIbXSs0qhV1W+5Hsos9OecxRrEl8x1K81KJbSE5FSrwTYnAi/aTY1N84fh4rkZXyL8rp8LvE/GHNfxtM3umwflXVXcs1QaUmVCRKrq1anqGKt7eWerTTooDV68kzQwxWNvNMZZNNsWkN6ytdbTtUIwu7HLQeN+6nyRf9JW5Pvn9a/i65a1gW2i3ubd55LnTZs2umGBx7bKqrWuXNafpxdr6UW1oPajXzk3kP6VB7+I1KMP4wcdVrbS3Mmn2i2cG97NHFAqSzkW0oqZ7+0EetXC1BrcbVDdwTVM5SOxsG9Stan9S42mbAgHbe5O0Hy8dz8/LZWz3c76FdLSaHdNVroUamGKOBeh7OKWf8aOtanWN7vUJbiCveowWk0sv+LVxKIYSxY7N+8g7bmpDl6j909k8V17+X+LxeEVM/CGP/ZLc2gKm3lFNC8a6DZUNtcnydpGwsK9Ehwp2X3jP6R+3hufN/Gv/AIfDIiyo2kWppdNVQlnJGf8AFK84AAqaVYYncyPtKeTjsN5zR3j/AOcfx8N17eX+Mt/5PFnq1m59RzsxwIR32ByD7Mcndf8AkPbolbNQt0XPt5f4v/z8+oXItbfeTvQ7Cm2lbA6F+HRI2BSHDb3PligklrQ7Y21r59UuBPc7qO+y96JxROT0R9Mxydh7bXPy8UNvJMY7SCGpbr/Wnw82r3fox9T7S9zDp11LS6FMRJoc6iWNonqHcnFE4G8fwo1Mf38EMLylIYYqkuzhpTTSVpjl7Dy3dwttC7tI/UtE4H8ftu2+rWa3NvUPx2JzJMeiH40af5dUMEkxEEMFSXGaZ6LbWFj6lWbI1vJFLn8iSIqysPDI6xpd3LXU3U2yRm4uFCW8EuprUl3eNUV3cPVrdGRX+Se1OcCP5S/PeH2qQ4XpVSxhskiE93kM+azsKtbNYlmnaWtFbNntHEkR8E80cCXt490zuBUZJ6ScBaduI0zjZwPMb1zHio35K/aWdykdD2bsJDUXyf5bw7XB/Xotrd7hy0Vks07SMTvGjSNBFHaCR2katDb/AHeK81NIqnnaR2kJpE6h+7V3kkkzTp6ce989L8qk9jUfyPvvDtcHLdE9wlvE7ljvbwNMVZIU30Tvd+C61OGGrq+lmppKVS5CYbpc5IGBI1WkfBKn3Y4Er83j+VTbJ8j0Q0TTHJ6Cc9ENr+pbts0gFFya/ji9ulnVRcatGtXN7NNRekjklNro8slX0cNogGOmRsVEtO2BbReoxjK161cZCyLxBYCrm4yKi+VSHLdUVTHC9aKXMUCW4Zmc00opmJ2Ck1/Hhi13nuooRPqrmppi5X1Zag0eeSrfSLeOkRYxqF2LWEkseh24hByPtTNk2swAyKLCmuEWnu6eRn3i+THC9cXtMcnqgheZxwtlNPLimYms0sZNBQKb46F/8zEKLjU4YzPqE8tR208pi0eRqh0u2ipVC73t4lqs0rzSdBOKJLsoxUjbh2FEk9UXvKfAnZG7nptbdrh3dYUZgtM5NE0ql6WMLuxFQ3M0DSXDzFYc1bypBX+QNfn1+fX+QFf5CrjVitO7SP0E0x5FBipGwPFF7ucnrY4j6pHWON3xTNXvUcVDtsXFZLVxrAFMwpJWWo7qlkVqzWazUk+aHbpJp2zUYonAJz41OD4JT1u+KLUoLFEC7F67tXEVkCjLRYnbNKC1BcUsjrX5NOzP1E0zZoJij2pmz9Vjk9TNSryKrxBbFdzQGKLAUznbNcqALUsVCs13NDtsOgmmbNRpwWnbJP3AMlF4gtQFE4pnzWazsEJpYgNuQruaxsTWM9BOKZs1DF2ZuRdqRf1+ofAilayTQBFftXE0UNem1emaVcV3rvWOjOaA6GbFZzUMOKkfmXaok5m6OB9Q+A5odq9SvUFBh4M1msdLPQyxjRUqSTlTNsJioZy5+ofAtO2djSJmuNYrlXOuVZNYNY6S2KZs1mgxpRmmb7J8DnAo0grNd6xmuI8BYCi+x2Vc0T/RHueNBBQHiL0XPSoon7Z8AHVms1yrmK50XNZ6sYo+Afe5VzrkazWegAmlgdqW0NfiLX4iUbMUbRqaGRaIIq2gtnT8CNqewnWiMf0ZbqjjMhS2UUFA8BANNbIae1YUPVhZfS1GN0Kt98t1qORjTgvkPejEubpPyoz/AE1ovTnx5Mb39uFo/wBIKjHFPoWRXlfWxtp/6O3XL/RcZFxi/sD/AEcC4X6VvL+PNqtv6M5/oYl5N9M9xa/+uzdSrf0EIwOvNZ8iyGC41iEMPpHyxjJH1XGV0uUSJcRGGX6K0fJGMD6xJjl1JRcWv0V9yO3ijGT9eQZGlSjNzEYZvoqezeJRgfY7o9+oubT6KHu3hX3zXL7ElaRIDV1EYZvo+4bwDtvis4+saicxS6pH60H0Uph1iuVcqDb4rP1X99Lk9WCZPTk+jnNHxZoHfFZ+m/tZS+lc6xFh/ojy5rO+Kz9E7H/1ad/QZoHfFd6z5299Hkq9sX9RgVP1f//EAB0RAQACAwEBAQEAAAAAAAAAAAEAESAwQBBQMXD/2gAIAQMBAT8B112PURlS5XOHlRlbTUe3L8Z+azQErBweMxqVzGhetxCVHI3LieuRoMVyDhPLlyvHO99+V6vRcuX/AD9+McL8g0vacZpeN7GGz//EACARAAIBBQADAQEAAAAAAAAAAAABEQIQIDAxEiFAQVH/2gAIAQIBAT8B1z9TcEyJRtqWpDdm5KV+jqgQ6hfEiRDKn+CHUUr+jq/luYrKrTI7wNSQI7gxZVc0Nk4UeyIHalWVqs6uaHjMHk7LF4zZ80PRSoweLvVzKD1opWLZImKzvXzBI8oJEs0pxbItFv26K78JIErVdxgWHMXgh9wSkgkkdoIJJFh3BDwmFglaSLeJB7PZDEov0bxQ8KsG4F7OXkm6vMnNbeC93dRJH0ereJGXbSPU8uiUZNk7mRhGMnkTed04yTaJPEhEIhHiQRteE3XvQ0PS9VOmpD+FC1P4aFrqHpeEWXsWtj00jvNqNz0JlWCPLayrTTzJE3n4kPQtbWz/xAA4EAABAgMFBgQGAQQCAwAAAAABAAIDESEQEiAxUQQiMDJAQRMjUGEzQlJxgaGRFGJysTRDYIKi/9oACAEBAAY/AuDILVyqrzs7JlXncvYYJnLsLZATct473+lPFNth48xl0EgrrObVTKvOsrmqqQtpy23YVTromtb8RyuQ6tZmfqNs1eOGfXyZnrZ7KmS91Mqfc23GZKQs3d2GM3KUJgvGgAzKLL09pi5nQW1VcrZWjoPfofcqZU0Bbdap97NIQzdqtGjIBO2raef5W6IxH8zrb8Tm+VqrnZTNTPMcQGlo4cx0MhlZOy6M0BZcbRo5ivpY1ePtBA+hpOSk0+XDy97LrRN2iMWL/JV7+LLrBNy8P5zzFUybY44CbW9USpdzaVNTKYXZkTTYcPnP6V1vbMq9GHlfK1f08FopzOWS3G3Wd3lZGY+aauQ4jzBbqVQrdYbvdw7JzxzD6s1EiPo3mcdAiclIfnBdUrQh1ImicEuyhQ9Sop7DdC8R/wAR/wCrDDhfEP6UoLTEdqEHbUZ/2BANEgEYEA/5usvR5sh6dyrjBdaEIEHkb8ybs8B7t7mVM01nd1XYJ9BPihBowGxzj8rU6I74bXfuy5szJv8AqOQV7aXmK/8ASkJNaqOmjCgH/Jy8llPrKvO34mps/ptnpPnf9IRu5CpKfFdm7JeJEon3OVu6LZYSjwzxQjglZHd2lJXGZYKxbkMaIDZ4zhPmJU3XIvu7AbolNDZx93IRY9B8rU9woZSHANh4h6INhNn76Lw21OZOBxiuLR7ZolrntZ2vlf8AIfNX/EeWareAd+F5rC1eXEaUXATOi/qNrrFNbuljYQyZU/fBPBLrBCh5qlx35Vbrfypx33/YK7CaGj2w+JEm49p9lkvA2ejvmKbBMgwfu0NZmh4t4OGtj4h7BF7uZ1TwDgPURYv44T3aBF8X5jVTghchV54kjHit/wAQVTKxuzj7utKngPWu/wAuEWvyKoHN+xUmRogW5tLv4XibRFdE9sgpDKx0R2QTojs3WgYZDrXjR3Q+AzlbV2C9x5KXRRvv0Bd83YKZzOdoaFKyVkut3G0Hdb/M+vQbvIymCds8Y6bcbNTjvvu+kK6xohs0TZacfwmfEd+scrLoVIUhqVvRGhbjmuRZEEnCw9JuqbvMd+lIUGgszUFxzlxi934Re+rjjnY7aHjPlwOMvMaJg8U49xq3z4j9OykFU2+LG3YQ/aHhjdyU4cYj2OSltMOn1tqFNpBHCc9xkArx5ByjHKxkFncoCYaxoUtnbf8AfsqPY32AXxiCMxJObElOSd90Ogk0TKv7Uf8A0V2GLrB2GERdq/DFo3RS7tMrXFgle4JdEMgvphDJtkzwHbVG538rVOMadmLy6EKck1w75pxGAWHAcd1g/KlCkYnd6mTgusEypv342mim8zNkVnYifDLYPmP/ANK9FdedZM4p9rKCarvPyHsmuGbcAbwjj8GBl3Oqrg0b3KuwR93a4Hy+ng3W779At911v0tW7kqLXFIWSCn3NgZrbVE8I464A+NRuncq6BJumGM78YpucAFKCPEOq8x8h9LVSi3GlynF3AvCh1in9YpKdk3ZKcPPRcjpou5fus1mrrMukk0TKnE3oumim6yluSf/AJYJveF5Dbv9zlOK8vKlCYfwpxCGLfm8+6kxoA9lT4h5Qi55m454q23XfzZVZ/wt0fyt49JdYFdhVid3qqoq2VsKeP7lNxkpM8x3spXrg0avLhE+7l58WXs1cl4+63WytrV5yai+Jzf64EraOVT00m5dyvCgZd3a8CSvQ3XVvvc775Led/C3ITPuuRci5CuQrkV2GwXkXxDNx9D8GDy9zqve2bsdFQreVDgkz+eBPppY6YaYKYc1nNVaq5cCufpVbdODedn2Uz6BIKuOuOuK+9T7WF57dblwMllipjvPUvlCkF7IMHoOfBoq4aWTcaqTctVIWSapnrZnFngyWfCqpD0SqoLKnj09Vr/5NkqlZlZlUcqEFcqqvO2i47SS8raoR+9Fy3h/aZ+lUW9VU4FarRbpmpi80oggM2of/SIIkR6PJADi1Qc2jtUYrR57eca+/o97oBEZmEI8H4T/ANejAdC7Z4tYcTJFhy7H1amfZXv+6H6vf+U0crzPhvqPV37M/nZyotdmPVmxG/lN2qFyuz9WKfssXI5JzHdvVg5vZM2lmff1d2zv5XpzD6tMZhM2hmYz63LqZp8B+Tk5h66ir07Xjsmx2+gUVemfAcnNPb0Gir0jXfhCIMj6HRV6P3l6u5h+6LoTZtKkc+m//8QAKhAAAgEDBAICAgIDAQEAAAAAAAERITFBECBRYTBxgZFAobHB4fDxUNH/2gAIAQEAAT8h1knR6rqZJ54VefSFwvoUoOjPg43BNDBAbJMrfUY0eZhFVWS8W/zI1RV/paxVyxDSd0VX0jaMkzGJbXtY0QqarYpx4EjZOr1SQpJb3Dy2WWVejkNzuWQ9VoLWihI2OgsXekSQaeQFSc53dLkRP9l1k6JkMc2V26F/BIxVCETvI7Eje6TGxCoGPix4GTskqY1yy4nkuVlWQVKMCZt9ETLKhWg0Jt2LLsmJXYMEZZ/K+kI/bDBkwi/1CSof9MClnAbpc0lY0YpeT0aSsRcGNFy5JoTtxtfRN8Bppw77p1knWhS5JcjgSxwxrWxo4qBv6JG3+ypbhDylP+FEJUJLxkeiKypjAvHse7LJ9LgdRXvhDe8/6GK45L6WVYSclLYFZLgao9i0dzi2oVhkC+dHo3ug4Sfgb2TGsRwiiVbInLHSduCKHKIbzjqRJJUih/AVPQqRQqUUDtlPL7IcZsruTuX2SSs76Daiava+Cd7YcIXugoMowsCF3V+AUNAboKeTgWimMvedZoJ2L6Z2LWdQkMvNyCymwbJFhnItmXA19QdY6PwsCIpy8ORB7mZsj7Gf5ZBTVljpEWxJH6YI+BRjNXRDqYVUTZDZhZagjsG6eUEYUrrY59AA+AUShQbt0M5WEp6EPSujZEoR8LaMYplpO1asm3h+Cd0GLInYR+wU5YPuiq+hpa+kLhFHcj6cDENUqq8LyTSy/Jy2OZFws/IjJZJDIFix/A4issIVuJlR08BC7U31h9sRIOtcPtlAqnoksmTWSazDeBKjAtTSw/7eJ2PWB7ZJJ21I7JPYqN632OTlisyWORKtvuVi3rBAc4BURwVamJCelbhQWI9GPg6f09IdpMrrRX+Ra/ir0tJ1y9Hg9kNkkybv2TNtlHWCy5/AplX3mkkSSl2u9W4Jh2NRNHtzsWHyJXwTsvOKj3HrJeCGtMEhFtJcvkbGMQ6Ctc2MLZccCUt88ECRBKI4L6U0yS4yxVbf/ChM/wDsVISUQOxIqvkkakiz2kwJkkbBPxafOBWD1ej0nLD2F9kvtvVsZjChShvQ7dHU2UhMoidsQe56pEFBdimO+U5L6vE1HO1qiZY89eww0/3C0NzpScsh7tWyFJCRgrCcp78aMTzIQEylt2QytOg6tuwlPP6kJPFe1EtBQjU+A/X9lWCapduiM0VMZ8ipcbTdDMWmtUdUjCP8dLCMw7yWyaSO1LBQFo36OoaUmtRqe3iWnyMQqsupOj0nR6PWpFOZjJ4bqMRuJPHJRk30ikS7GNpoahT9iJKKNCnH/aiJGezF587JFqeEL0z9+FmL3TrOrELDDI2SSSSMkkUFKoa5KCQwo2KyPzXnlWVLMzJAophFCRgczRH+y+fS1gkWBJW1bLessObI9jcKROarVljyoU8/Qb2PRiT5qVKNuSJdkOXwMYJN4RIzokbhVwVgcTb2PApXbOg6GZqy15US64aPwqhOi0ZGrU5mNtttl0t3pg9wFhTStpc39CoimLvbYXLFaNnuxsjBGBj0XlmJHcwRy0UcLR648KH2RNpouG+SZ0ZUNd6TBc5kRvBNPbVH5FrlFF40VGNKMwMaheOLv7YIX6H/ACPdstA6brIRo/GiSoNGPQhKi3NNN2LhDNSW30LVN6kmnwRNOjsNo3iesiSm7JhjctvVqBPTM3hohTLditnRYMy/hUdBEl5aDC39k6T4Fo36tk5Y8/L663TdsrbfJUyVTmiXBItIIqAXLXwUjAyEU2GylOyqHAh4Q0s3xBz5eEIU1fQDrCPUEuQa7DbY5ec1D1iShErMcUi2D/tOBbfeU9k7lkk5bZW0v+notJ1eY+xCg7sLopbCluEPNsus6Bc2cEj5UIPbhavJ+4FgkyTM7G2L2kyx32qbDLJCDHykuxsEtrA3KRu9EbcK5TjzkY4izZcHayxI1Khorm6WlbbYkRdiw/8AIQZr7B29F4MwhayLmYlJd2I7R1zKIzNEsWSHCSErLu2XJFsyeUTWOEBqcOIFV6TSQSpNFp2VuiCO23xnBDOvKP6Ghht8jHqgMNskLil9IyjBI1aQWTrIqmSSik+mTb5Dw/8AoRQFRE7X0i2NxVjPhRtJVFCVBgZ4xIcKfMSO1lCGUl+2WBWGS9xpY4v7qicbUCivtckzMnWiKF2yKSzd+49sbEx5zTH99Hsejopdhg2v437Fcd/QUISBH1b7EwTRd9i1Yxp9KR/dFVrMf7JJxXcShQSJa7D9SlSaPZaNCFz20Clky9r2ltf5H1J1gTIkuyaNq8lmqzq0fNVoetxzSWW4Jl/4SQ4c/oEU4VIRBt0iCauDIo0zXoITbGg6kFZ7o4MiWVwu7uL+kgUDKeamvRQmz7YpbcEIdWyewldE4c7EWs+V8Ca4zCFKPHj7k7JY3FRTky6vS1CVPOhj4Isj4Tli1paf6UOvKN0EZPLoQSe8XYllPpzquSQZ4ohLccttkeRk9g2k6RWi1rgJipURvS9sw1hv9wbVNtDvvuFN43rUjl8C/wC/rA01auWIoqZdRwRW6EW1VHgkji/0IcE5bKyfo/Y9ao/2E+kuoqqFBtL7TyK4QvCWi9lL8QdRx8v9ITsWkvSCFgmotrfhDyWPddKSXgeRjSvdHCFuWRBGPlBJLuOeFovuEKOXrFkxwqV1z8CrWbSgOVQRwYBPPkqiyr9lV/3I/wCY/wCsNcP9kh7DgcBvmydiEqj/AOgh8soWfGxkfBQOd9lKWAilCpLZLeEQgqSljAgqVG5d+kJvR/0iP/wNaiEUS/KEFJi0HFVcDndsp8nnbkmg14VjOF9xIl+OoDv4LG9Fi4rdlFHvBuFUg6ckVmJVWPNOIXB6QQwoqcnKScO9lLhs9M4XwRjbAqk+FYoMn6GS9E2fE/FkmXvkY6gKgQqjJDaiO3ZnJGrUG+RrotwpcmJFhork2aBIUJpUadkSqOfoRB9Ane46spSEh+J+J0XgdEigEwL9hd4yyiGGZktKOQMSSXA8FWT0IUe3yIh9iufXWRajHIMBYGTrLInoiJTSxDcuX+Jb4FE3DoEcQTDA33MEfALKj2p6kQ13BHMshKy0bSJdXJB72JWlxs4qgrdIpD/6EoX227ICQl4WLRfg3VxNWI1mh6HINWEmNZJKDRZJuz7KrpELSTEEgKrKWBdfYU8A3BGBJGYJnwMXhel/gSWUiFYbGkdU6ISKxISXDIK6IOyZLaHskv8AQSrSmqrh/poQVGOeqhAsI3sXgfkuI30BaMJuE2Q90h5kg5ElxskkkyA92oNzqvHYx2Dexit4H5HfR7nFO70EBC0nSdsiEMdDZOjMthPRWG9rFb8VI9yFbZJOiJDlaD4oYGzu9qU2IXVYzY3tVx/in4ZGqsNjsJ8nsTrYE2cUXYxb+BZi4ByD5EBLJ8h5Qx7chZLB/UUEUpeRAY0NNNaq4xfivfLfSHCvU4FBJJOiMcLkXTJhTCJLpC0prRkItheyK3D9CyCDpvQyiLQaNURmTKGmPVfjPdJYkkmdj0pkVqiSSSSSSSdJ9FDIWm1uUjyU4E0cAmq/Ad97W6d11/SENkk6JJJJ4JJJGPT3iFysoUVlemfAn4TFtWj2rakuEdYEkkkkk6STUkTGIkkdUL98OGVMHrzIf5E6PVbqnhCJEydJJJJ0kknSSSRkjQtWXIkKudCfhMW6fCj2bEySSSSSdU9J1kkkmhC9MEQWUX/hIFYF+iSSSd0kkkkkkkkizIgw5GYpiHQ/wkOnmruXpJJJJJOpJJJJOk6SSTUw7P5IqOLs5H+ChJVPLd7aJJJJJJ0nSSSSdJJJJJJIsVO13/wXqm/CagsPelsR8qJkkkkkkkkkkkkkkkkkkkkkjEobShWqgoiP8FoE7b09lUwhbpJJJ0kknbJOk6exHLLU9mMF09fhTFYc7lqqlIJ1nWdk7ZJJ3ym+GSi0hwX+DBDDFnwxUmTPZNCc22TpJJJOySdskkkijCClFsxOnr8FCYJD3q4sETo8qCYJkkkkkkkkkkkkk6ySToxJUF8B5FYeq+vwmrBR33yNsCYSSSiSuF6mSSTpO6SfCkBDDMKnoZdTR+CnDHAi7wq4mVhLvQkvcouOqBOSdJJJ0nxpMjipuXoh/Rh+/wAJqD8K1TIUyR1KOBNWCaZJJJJJJJPgsLMRJi39kNQ4f/gJkJer4UJTEiRkkkkkkkkkkkk60BEesEb8kLA0JaTD/G//2gAMAwEAAgADAAAAEHuuIFyGrSNMmKAO+l3ZbDOfamjjjrholXYah9f5UfIPEEbnh/lgt0sccfC0yziWlyRn4f6+TXOyQAXTrkyzTbcTZnFnl9exaI3g3dULSHDDFcTgghfgKFnQWeGJD7S/BFooOKTnjcVvvrKa7xQGSVOeqbbFyZZRK7tqnx7jDC64y+RHy3TGolmaO5n+geKiou4vPJSZ1R725peY86AtxBAG6akEyRdO8ycQXCIQINsJIS37yXzAgo1iGXHgQ19cu79j/SOWQ5JFLx6MKURq3o4Qw8O65NnQSRCXZKRqoQSr+HlZzORvz6TqQ2MN5g1MOqK1CWGhoxrdZSv/AP8A0m+2tkovzyp0+Kc5n7NBMPNP9999yFJxMmqnwKw0Y5l5dt7FZ919O/8A/wDSKhcxXobK8+6ivuPPNXfu2tdzzzyGcv0BJqhC/ul0PFnHXWU98m/PPPO2Jn7QC56h5nxW/FnGfl02eUScEEEowhkwBzentqNdL1/2tkftskbsc89/XCE86hnqjHSTHFnENqGJ4rME/wD/ACA/ZSWdkxpri2D8s8szzz3+U59f/wAEMFbsuNfOBW8P/GFEEEMMOUN53P3OCmct9fyjiy0Js4AwwzCBCX2dW0DPUWkl3HsPtFkZvEwwww1H2GfIL/8ACcqLmaeyeCC+fX/AyCICGEO2lMvx/SLVWuOKMssBHExXd/8A3/8A/wD72/8Afa5oSax1z08//fXd/PPff/fc/wCT/wD+6/7yl9HtB+95xjZEyIAoOm40l30M8eg8giC8h99DDDB/CAc8888889c8/8QAHxEAAgIDAQEBAQEAAAAAAAAAAAEQESAhMDFBQFFh/9oACAEDAQE/EMvEe4Ono6l5Mudm80vp6IuEkhrKl8b4UOGJCaG+FmP4FbYx5XLEUVipRssd/BJ9G+IQe9FWx/5h8xrmS3DNhIi0fwh6D4IfFYistGpv6JNi8HFuEKKmuXgYoQ0ZQSobpDFyXDxluLnguC9ysti2prB6i5t9KiU5XBUraN4oQ94IX/DcqrNUWNx5NGobot8wqNAhjdiGKH6LzC6GyhKjxDRDf4WfpSXo14JGi0hs4WC9wbPSi57YkKSG0WSiuSwSs8GVKhoN3KXRKsHo/wBwsqHNHv4741zWXmFlliEhiXRc6woqH+Goss3hZfCuNS9ZXCYnFRXdt1xTE/wvm34W52LinTyY+VQ1a467E7WLworg9bEy5vB7NNY11Q/zim7WdTXHRp8WvxpaHb6f/8QAHhEAAwADAQEBAQEAAAAAAAAAAAERECExIEEwUWH/2gAIAQIBAT8QLluFO+HoVuZQ3oRSlKXDV6PWilLmlG7j/Md0QVjd/wDCQuEPgvwor4pS4XRuYQE4i3/MJAt7YpcGLXjrwnvNLhqOYpc0abNhtjXZogRLbGPghbF9Ba39E5rFtUekLmG35Qu7mlLhvULgx0l0JvjGC100dZt9iQ3XMNENvFKNixUubhkH4WCNt4GS6N0kqxuH9Yb4Lpf1OvEE3A2DbfRK4JQe9HCjV4XM9THYpc3PX4Sbwl9w0RcJ6KNELDRs0p0X9jaIffFLirosUpvLKCaHofcwuDTw/qNNEN2V2x1MbT9RKaXiWhf2RELghuhveOB9zOi2Yq4R6LyRvglXT/AlMNwbjKLWNEJ7zyPcmxoUcHA2Z1hM+CRdGq4b8EixwW3WN0RlGzof54fg32NpG4vtjWh0yUMNZGRwtQ+GLltjb8PpLwhIhGUkK2aXRplBJiwfwLGbla82ZSlEb1l+IqWCnxCd9FFzCxRu6RUkN/X6XhvXnmhMRMkUYuW50rGkiG9jV/lx5bmiNohAjNkIcI8GzEvrG7i3w/Fyenj/AEJThSlRIw2eOdNsrCwxMpcUex/HijwUThKu+An/ACP+kP8AjH38KXCeGU7hagtKD9Ia0J+RcxRrFEhFF1cX1DYJBYuaUosMTGvCVwSKfi1UKJl9oehsaEyFKfQpcXF8psSMpSlKUomJVcwWCVEaa83zRKhar7pR6oxI4UohRJsuaUpSlLij7BIy4pfEnRLvNNmJEJplgmX8f7Nt+aUpRrDHpjxS4ILZYbFLilKUe0Lag/waM/ryuYbg9WzpZ7pYxcv4/M//xAAoEAEAAgICAgICAgMBAQEAAAABABEhMUFREGEgcYGRobEwwdFA8OH/2gAIAQEAAT8QvNxcxYw2i0RXOJdR2VnNGpg2haNjC662hYSurIjUtUpo7hH7DHJiygfLz7lygFjwYi3luGo0G3qHfVk/tlmjDqY5KZoLJu+3ogWHmfqD2pZYcR/R9yqZe0lcN+COzO+SB0aO7l+z2wqwS2of0KaMRi0RbZeYrfgORMfpBGIDMXAtGq3HTMcdebly5cubPgYW5cUWDiBXaxTQmLNeo+JvcKrx4MSUr6omY0JF7at10QmAaMR2mFHFbepdoj/Y9QooMUYmQb3L31x2QG/f/IvR6jxlWV+76HEBw2dxRyRbSDrb6jgb1OkfprAWAdNzin3BgApakJBzpEg5RC8wEBmPcKqLmXL8FhuvXi2KND3jMSIV5Hj53F4XL9xdzSYQbf4j5v2UsqpXtjgf6ZCdIBVI5vfsR8lXQ8S+A6X1FpTiAhrlL7tn45ogFX/2JdufeorRVU/n/wB5oTNL4dvXKz/cR0jocH7lCCHF5ftD8I5ajA6+vuFv+qPcEuiqCOq57iUbDRDjGD3GM9VDBagbEuniME3YCCr3QxdEu8xVJcuOFDMdwg5qCjS4BkKLIy0N+Lly5cYWXGHCXFtqpSrZzHk7dwLAbWpesACrBlAYruJThgR6+xbhgMAUQgpQ2YmENImC1eDHbwcLEOfpuXP+9gHWKsrgHKymztORo+2Lmf6y8nEPqJFwgvKwRasBXr9K9oZqtbXbETmvctujuuD2xzyES47eDO7V/SZQjAXq6YRRmtK7FXKUA5ji6tB36n2IAReJb3PuXBzLyZm2/wBwzDsOn5LLJ0RZcWbK3Lm2KGststFgDmW5p/3GWGYo1BS0LiHaHJ6lnlYGogGXUuU53W6e2V41UFAMfysoKtv+q5b9S4wgDhr/AF1LaD8QjqQU/wArmJIY1D0Joj2L9kIiOAu3mPjcRv7sFBUscOvUoRi57hiVKTLFXeVQKYsYu9BLeW6LnrdSskp7hyQ38LgwfcYupcuIgkWyFX5TEZgpGvipFx4uXFi4l5i1BU2UShfsriXv3CLLMqhiBTCjszPkW5n0tYZTaAyReGORTgAKS+U+41eQ3tvr5eoorBzerd9xqK1zj+YFDFwE+h5ZSpJyh+2OefBc3WMkp0ouEPuXp6QZOaLzBz3LC3ihOWLNXYXC195cTszpwJQykPwevuYgDZIcRMkR7dbhUwpmu4YibISJsMzsCqZdBUYu5cuXMrlZhzMT3PsgjiXLlxcYlteGLxFmIuZyHceOhZGYVFa9RYZmIBpWy9ThAhEKCnplgMHTQHH5jOEIB/DAvZYQG6xRk8nvojVyXkCt8CGVDKMPtzMSLBUB6jaRhwDr/uNUF1AbfUGXa0D76IFqdVBLactQdI/0TO/ftifovqMDY423cr19qccTWmLiGewIjasvzMsu4LL0JuVw0EtJyRdzPv42mpcHEezuVNFVNT4KRh8FxalzcFTlYauGlLmbxcSrRuoz7Fh6DULwvUueqyczDviNUqjQEe3PTiDv2+ozeM4n9knDz4Af9iGKC/TOJXC6fys24Zgr3nKhS1mnC/gglNY77Zf2TE7GbdpdW3hXaontx/jqhwl9Xw9e4dgYxmxt/crqI5jqMuWUdeRZtsdyvcuDeDcC/wAKn1RhhGI7lkslksiwJKDmXRnic8UxGEOx+CxZfhhbgxZlwlDhWXiLmLNIIsYW4rlpBhXbd/mWZqcgptWWFYr6mnuKwOeKJeaI/tyvEMmVA49AibdbIvcHFygCeACpoIIe5YVqyLLMGPyMqNqirdf7Y0E6eUOGLBpDxlgJbKttp5XMaQRtx1LIq3/CcQwamDBEhlhGOaoJkb5jwXsn+o3Lly4Nx3BpjA3PUlQMFy5cuLFlxY5fKy0uUoivnJBce4/UCcSo7cWqsHalsoWDP/KLmwPFjNzIhjqnMaxK9fUuLRtC0H8wxJY2j3cXHNGhf1BxQw1g/UI/Qb9Jaa2e3iJQ2o9vov3LymAr9QEd01cmj8S6Dio7iU8YH6iMocwxiEAVmYWZywt9Sk+4xTsgoOGn4DLzLzOEPU2rmANOS/hcWXFl+Lix9wPxH4aaNOWNB9iiCPvrP6g8Rmj+TmGTnBV/bzOIsvLF4M37qbZL09x29xJTY9UgVNoAHEDgKc4cpcZU+syk0A3UUQ9Iqj9momuiM7DSuSC3XcakGAeWsERxczt0fgmbzHZzRthlzavxDhCg0REWAC1cXztRKjQ9jG5V0VLsmLx38rwS8Yj2ylfXi5cWLLZcXxcYppLl0gOmuWZcRfUUsNxtqbiArmDmAQCrWKewgVJRdLAYIKPDuWyY3YzMTtF6X8RBRVQvuCQUGDqN8F+opmrHHRBa5d8Ry3acJdQOBbOIOZeQuDqFKJk3a3C7lk6iU5R5rlR35dwSKM1HJUpUN3cY+K48l8Ll34KAO5UP6h4L8AVswu/3Krz+I5TPCqdTij1TFSox4FaR0jsGv7jpbgwfggbCgFAExylRlr9vBGKK1/QQeWLm4ljo3NYBg2WwqUYr8zZrdsV5NQcwdvUETyDNP3cXmwYbJo7YBEscwbjqbQfv+Fy5cuLfhZcYqIL+W/k//IuL8C/UtCGZg1BuZFdwpaLdQrnPqFgOV6g+5b2Te0mTqCtguuO5UbYG1wfhmWO8RWBQ0Nfce6rcXHKZBUZMayVepSrair8tEvM5lyx/UP0wiy4MUF+pwq7qbHuyyCeoxai/d8LixfCy/LOcq32/rYPwXUW2/HEoi4ZjXFst3LuIDU3KBtvbf+bl/wCbuLKyrzL9AiW67W+iWEwTcd0y79BMENBiHc3g+osGEYr6jMDDOYoSzTbBEVeWXd1cWKd7jpNhhU9/BYzEuPh9QXmVAGPXVgitNX/4B/2XF9xSWVLvKXiXLOmX4vtnMIm6rEQW6b/ERZp/eRGzO5isTAeZgfq9E+o5PWV6gs/1PUBTQjK3nUDtiSmG5iDhVO8vMIuL9zCMmk+o6fuF3RU2IyX9Ij5uOvF+AlQgaNsofbK9jzwvtDBwhPKWczfpveqxH7i9+FxLly5fgYuYOIsRV4l7bZYc876WURLA33KzfmrVl03FRsra4JQDQaihnmha+qi60zaH+cwAjeLMbtjgqfq4/wBaosq6u4bVwFEeGUNw1jaqJiOqOZeHMGDiXrLAlKs3N21HzctisPqbcIypEHOGCKlc2sD/AGyo48VH8UWqI+pQyKZ1UT9Nf6iBWH+EctRWKYebjHHEvMCm445mgNR74wl282l04H1DRTDyqXUaGAGfxM9UpD0QkeguCuHuF0NpOW1+oqOA/cVs4fUpLOGyo09xKYU4fmHK7W4FqC3cYrCTDVJbFvwOIrbbTWWlxe8fiNwismen7HUKv+DT/wC2D4RwAB+CX830YrWkdpV9S4n0BrwTOc2gAMU9ldP/ALT0ai6j03GtoF4Zb6PUGXLPHjJMsMNJLNfzFR0U1HF7onB29sUXPP8AEALTZF8LljhiM3P8DqFACsUQIbQF05X8RYgBoFc2y0O2St+9saEbyH6t5laOqwRI5s1jQKYhqqlCvuVb1cAKlpWsURWNlS1HAVHc1DMVj1LoXEFZitPfw4iRMoNrA/hLX93UK42YwPfKxxVL+Jf24hasFCq0EWin+kL6mHzExQcTPA+xDdzL0wkAjsefubwQTb0aI+VpqouFzI1F0S0AMsFijAuV0HLDak4MP/w1A0MpxfMUcbgsTiWRCYJ+gR3OxZ245by16lmyDHvJ99xcBs7/AGTOJ6Bs9E4imAwmKeZfFzhv7l7HZr3hioHKpBR+qlpWQjIt0ZlGjqpcPfkcx4JeJSDl+JBSMtge1lJZUK69QwpNqbFjmEUytAlJbY2b37iRq70HRBOO+ZfrBB0jX+5bbExUt6ls9oqQX7MLKMchwBarX8zBnSuDe+UZMsh/CH+4blfQbYoFrhQ1wFYoly4sqqUG4i0Ww9xC0A36lbZo9K9zbKk/4x6grVQHVRcn1mGEJvg4YKsCj1M6qrM5lDNrAWRq4OmO4Ye0d15lB9kdr7+C/hHBmJ0/C5cIUnQPct6jh70uo+FMfvL/APxGKqyof6uiNtqK7tzGrc5VwQ2kIL+EzfkED3FTVS9BiURaO1gChi6x98JjAWzGfbtiqZ3cy6td8JhoPq+hAjU14dVU7LUNMpzCCr37Znsv+0KgbT0dS0M46BmJLaex4DNyg6EwIwVAtYzzhU+kFN7m66CZz+4uTwF/uZxLhN4BNARlm8/Al3isvwFoHoS8OWP+Ho+56IhR9vbLKzuAFUDll5WjrUvbfQMGwZbH8z6lIEsCWacQGzZF/aVYDHJffMMuxv4mtxb9oc/uAXTGVP3GNgb5pDCahmu99sqRxzBxLIu+ot03L20v4lByrqA9b6Opubn9vUIc9Cgg6aezQv7hMoaFoeks07lW1gACMrGws/LF6hxfUNSyXdY8UHSLavwfzSEwOcIt/G7fCFqoC2Ds7N/5Oz6jHqnQeoZbFdsVQPdxLbAdEVWgu5tDBzKMU5f1KM1HnEbYD3iLhTRE+gixXim1+otBzZgPxogtGaLa/eoJlEtlgzb9uv0IYBCgQl4Yd9nt6CMwsC7jnPENS84jdwsj0nCY2xm60RnyriYFZ3/oZY1RzhhN00LvI6FygmeCBVfBgi39TmYp9RH71Fa7fJ4YS9xy1H6cNfECIy7JgdsbOKZC67IvLFNozIPsmQZeuJW8i8BmAH+ygYfcZfDdURiMucvsZikv2IP5jyrbBj9xqsmVv7f+QwifXfy5YicglaerhRhZ5b6g81KBBAaocQcRlICs5eF6ICfFaPQDwGosuiO6PzAACXoOIBPG33DVuEJf7hNBHAy3J9suXF8G46+iPo7uXLly/hYGKzF7B+WPwXrPcpsDA7ec9S4PoEzhem4JrmcsiUQORltYMcxzxScy1RbwZYYEimbDDYSsqj8aisbjn/mVAndp/ljEEBrr9QSy10YwChp6hCSzgHuEkiKLWe7M1LuD6PUW1nHUNS8TLzGSsHMHhriDJSzmYA5Rbc78MPNTN58gO9JLVnr4G3zdSiDT8w/8tThtl9DiXK0xrRt4lzh6mAAXqWCVAlesvUyShgfo+twErT7yibkLs0jj8C4Y0/8AmOpdfTahJhP1HHFMGwaFq6D3FheKv9QAgrkVtjnnHUKly+4QIoN3CQPp3KxGni4xb7RlS1mPJ8KjOJ3TiK0/Dn4fgj5nYe3qXqlezKxowsd94Nio5viDatwuC0cXgjOReYfkBwSy6i9rNwRT9x5hCtx2SuJ7IzEI6ZFcHEsjeZuG/uUFAD6mCmKRZmrgIoKiZ/odxSVjtOkSrocxOEcHwG34ngZIY8D5YeDT/BYz5u9sq1q7hTZ3LAAyZZnt1+onnLtDdF0TA4Iram4Dm2K4Itg1DxcDICg4qXqq9RVj7HmDiK8typegHMo2YP782OoLKoJjBV8EyqI+t7iNy0sYvEH8sep3114uXDcuXLi4hMoaly4S4vgjmKxjv5iBywBBnlir+WCyh6Qal+JZEFeVnWRfJm6K7ZUKOiEgKHUBi3QRdVHc7hJYHjM07HoRUJZwJYFBqXGnFy8NC8TNXGgh6nIL/cdFULZKDb3DxZU3L3HVLVt/wOCGow15vMZfwVf4DGhXcexBejmYML+42jCP2hfuUEBca22lvIEFGb2WFCj6TBy/hEOf+WAaAfRBK9wXLR3EAY9kDUvZWCbBiwQMx4ZRdXK6JWAwsce2PaVuTlCGgNpEKyJAdyBCLny6+Ok0nNzSXOI+WL44eLly5cuXDFTwEaIX3Cq3+sKNj7mDCAQqn3C+EasuYgLwR9JfSpu59C7gxN3p1FWtTbcWokHj3Bt+m5WFWUjvTdQd59D8Srh+e4KL1Bv9nRKtxdqXLi5JcuXL+Bz4uLLl+V/4RE2OvREVKEotWK/XEVFYBAkr3KDGPuL6KfWIgtj1uoEtv4lj+QmxJmqt7ZXqUMu4JwRfcDbZ6JyldIniUJA9S3pTeYejGLJWZ3FthuDR8Lx8eEPBuXGOYTiDHfwiV8shZYssavEGlz6Iz+1iF4lOR9YIGMr8weh+oVxiYvcx34Okyc1NyPomKxRUq5nDw60+8ENekp3liq3fg3Fj/FD5E4h4YL8Bj5IyW9TrScXb7mkCWVVSnUE9x+0v7ly5ZWcRINpXuHIZZiTCKttrCxOZdYNaxxFFFDVSk9xbb8mybniIs6+L5YfK4s2x4K/knhiYvGI5gtzbccJ7MwZQ/MYiHN/UDkmgxNmMV6lJKlMRULYLtHCdRG25RqPxN5p5rPxvwb8c14uMGLL8CyJTnzcuXLg3EG0PuEcn1G4LCKcortS3aZcy+vDFfUFwa/vYTNG+lwjnfRFdBlBp/SD36DTAEeuQ3KAJ9ksDrIp9mMPqVUxKfdgO6G4gwgRMkfJvNYNS5eZcuX5WDLly/I345qHg3El/Hh1B7lozgBGzljSZ6ITaVo07eiHvsWCHRLoIL1j+ZxhTwvPEc1KDM9me4fQkL8J7he+IXhiZHsZqCwXzADh9xAyGARgRyQjHjy/5GG0hHMZcWDk+TJFUcrWMK0gdy4M2DqUFatfcxoVK2wQmMHz5ihqE74imXUVfB+rgKMEFnCtUJRtTGyXE59yw9+HUVQZcWDLly5cuX8Llx0EgwZcuX8xcR6QO/Fy4Xd9TXNfkjcHqLWINNxYmYh5n28QcyywLmbf/AJPZIrSLqXZmVwrPwPs7KhRAqH5K/MuzzzOIeLlwfF+Lly5cuX5yI/g6xFZHMHwu2Dv4G4hZFagF4pn7hhuOEPaGW5SekGAdv8xpgx6sRdxLzEhlguGDJVB4wnZDuBL+xDpl/wAhmBT4uWS/N/4L86filMLRg8j4kqkc7HYswmWfhLrwPA5S3yEX9wp4H2gJdfYA6iQIHvU3+9xCxKSen/w7fAx8EKR8EuXLl58KlWs8oq4/SbytynmuWz0S3qWly3uabh9Jbufkmz/zc4fxCt4OIF2QVmDL838Lly/Fy5cuOfN+GPgfDL8EvxY2jbKlVo4mJHzBly3uW1uD3CLQgV5+RiXqkqmE/p8pXH/Iuxok5Jp+Ny/jcYebgtgtL8PwPF/AlvX/AIwa/Hi+A8m3h94Pue7PtCLpj9pZKQEDbucZ1Q/IMHwAHw4P+oeYS5cvxcuXLlw+SpmTGoy/D/gJSmnLMaooqME+kIwhaXCBPL9IReYxbxMvDDW5ZBmrGKAJL4PI/ubFkD2cM1/jvxcvwSynJMoaY/BgfHCsIhM5LG58hT/AKPBb4f8ADw/CMOD7jvhWOyKuAHYPf0w8wl+Pyeb/AMVJ1AJWdkSsfBg5geWVKhpLgy5cvwPIuHgIuXLlvfkHwvvUsV0zKYVyXimoOzubzwZr4X4YfBnHi/BKJ2mGY0YfFy/Kp8iwG4R/t9wEHEvwGCSkGXL8LgwYPk+0uXLlxcRRKTeJdwGx6h/GABmuf0wQ/wAFy/nn3RK1RKa/wYgVNBC3CqBMSDNoT0wWDLhF/ELly/JcuXL8j4LaHGGLPtgr+yA02l9rX/hVOIgP4i2d/MWA5lAAvmE3e6/MG8i/uGIa9nMtLK/EtLeS3wBFvJaW+pbLS0tLilmqyRnGivZzBXFPA2+X6jv/AMN17hmRmOH5VEmgnpCBctxGFph73ChsK+ooup64mWh/RDyL8Lly5cvyXLly5cuXiXLF4ZZ2LR5X/Jskf2z/AOFgTZDVezMNL5XivF+DcvxMJkhhhjRoDLZ/iYVwi7gDDfhfgeC/C5cuXLly5cuXcxjZFstR7WIGGkpryvxfwuX4v5U0fxHb8L+OEuXc1LZ0wxnD0wigpJZWrdM0E+yCFN+B8QW8LZcuWSyX1LmSO5nBhGYsJ0vKb4yBSYT5vzvyOYx+R4Dzcue/JgHDLnqDdu0N2jsmkf34HwD7fMBYtwW+5yuNv8kak/urkqKVSkKTzf8AnY+f/9k=";
-const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const I={
- check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
- discord:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M19.6 5.3A16.5 16.5 0 0015.5 4l-.2.4c1.5.4 2.2 1 3 1.6a11.4 11.4 0 00-9.6-.1c.8-.7 1.7-1.3 3.2-1.7L11.7 4a16.4 16.4 0 00-4.1 1.3C5 9.2 4.3 13 4.6 16.7a16.6 16.6 0 005 2.5l1-1.7a10.7 10.7 0 01-1.7-.8l.4-.3c3.3 1.5 6.8 1.5 10 0l.4.3c-.5.3-1.1.6-1.7.8l1 1.7a16.6 16.6 0 005-2.5c.4-4.3-.7-8-2.7-11.4zM9.3 14.5c-1 0-1.8-.9-1.8-2s.8-2 1.8-2 1.8.9 1.8 2-.8 2-1.8 2zm5.4 0c-1 0-1.8-.9-1.8-2s.8-2 1.8-2 1.8.9 1.8 2-.8 2-1.8 2z"/></svg>',
- arrow:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
- refresh:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 10-2.3 5.7"/><path d="M20 4v7h-7"/></svg>'
-};
-const ERR={not_configured:"The login is not set up on this website yet.",denied:"You cancelled the Discord login.",state:"The login expired. Please try again.",token:"Discord did not accept the login. Please try again.",discord:"Could not read your Discord account. Please try again.",failed:"Something went wrong while logging in. Please try again."};
 
-const q=new URLSearchParams(location.search);
-let GID=q.get("g")||"";
-if(!/^\d{15,21}$/.test(GID)){const m=location.pathname.match(/\/verify\/(\d{15,21})/);GID=m?m[1]:""}
-const S={phase:"loading",me:null,meInfo:null,info:null,ch:null,busy:false,err:"",note:"",loginErr:q.get("error")||"",lockUntil:0,ready:0,poll:0,tick:0};
-try{localStorage.removeItem("hm_vnext")}catch(e){}
-if(S.loginErr)try{history.replaceState(null,"",location.pathname+(GID?"?g="+GID:""))}catch(e){}
+# Turning these OFF needs an explicit confirm from the dashboard, enforced here too.
+DANGEROUS_OFF = {"an.toggle", "an.module", "ar.toggle", "ar.module", "am.toggle", "am.filter"}
+AUDIT_KEEP = 500
+ACT_COOLDOWN = 0.8          # min seconds between two changes by the same person in the same server
+AM_SYNC_DELAY = 2.5        # AutoMod rules sync once per burst of changes, not once per click
+AUDIT_BATCH_DELAY = 3.0    # audit messages to the log channel are sent as one batch
 
-async function api(op,extra){
-  try{
-    const r=await fetch("/api/verify",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","X-Requested-With":"homura-verify"},body:JSON.stringify(Object.assign({op,guild_id:GID},extra||{}))});
-    let d=null;try{d=await r.json()}catch(e){}
-    if(!d){
-      const st=r.status;
-      d={ok:false,error:st===404?"The verification service is not installed on this website yet. The site owner must upload api/verify.js and redeploy. (HTTP 404)"
-        :st>=500?"The website had a problem while checking you (HTTP "+st+"). The site owner can look at the Vercel function logs for api/verify."
-        :"The server sent an unreadable answer (HTTP "+st+"). Please try again."};
+
+class DashboardAPI:
+    def __init__(self, bot) -> None:
+        self.bot = bot
+        self._nonces: Dict[str, float] = {}
+        self._hits: Dict[Tuple[int, str], deque] = defaultdict(deque)
+        self._locks: Dict[int, asyncio.Lock] = {}
+
+    # ── security ───────────────────────────────────────────────────
+    def _verify(self, request: web.Request, body: bytes) -> None:
+        if not SECRET:
+            raise DashError("The dashboard is turned off on the bot.", 503, "disabled")
+        ts = request.headers.get("X-Dash-Ts", "")
+        nonce = request.headers.get("X-Dash-Nonce", "")
+        sig = request.headers.get("X-Dash-Sig", "")
+        if not (ts.isdigit() and 8 <= len(nonce) <= 64 and re.fullmatch(r"[0-9a-fA-F]+", nonce) and sig):
+            raise DashError("Unauthorized.", 401, "unauthorized")
+        now = time.time()
+        if abs(now - int(ts) / 1000.0) > MAX_SKEW_SECONDS:
+            raise DashError("Unauthorized.", 401, "unauthorized")
+        msg = "\n".join((ts, nonce, request.path, hashlib.sha256(body).hexdigest())).encode()
+        want = hmac.new(SECRET.encode(), msg, hashlib.sha256).hexdigest()
+        if not hmac.compare_digest(want, sig.lower()):
+            raise DashError("Unauthorized.", 401, "unauthorized")
+        # one-time use (replay protection)
+        for k in [k for k, exp in self._nonces.items() if exp < now]:
+            self._nonces.pop(k, None)
+        if nonce in self._nonces:
+            raise DashError("Unauthorized.", 401, "unauthorized")
+        self._nonces[nonce] = now + NONCE_TTL
+
+    def _rate(self, uid: int, kind: str) -> None:
+        limit, window = RATE_WRITE if kind == "write" else RATE_VERIFY if kind == "verify" else RATE_READ
+        dq = self._hits[(uid, kind)]
+        now = time.time()
+        while dq and now - dq[0] > window:
+            dq.popleft()
+        if len(dq) >= limit:
+            raise DashError("Slow down a little and try again.", 429, "rate_limited")
+        dq.append(now)
+
+    # ── module access ──────────────────────────────────────────────
+    def _nuke(self):
+        cog = self.bot.get_cog("AntiNukeCore")
+        if cog is None or getattr(cog, "db", None) is None:
+            return None, None
+        return cog, sys.modules[type(cog).__module__]
+
+    def _raid(self):
+        cog = self.bot.get_cog("AntiRaid")
+        if cog is None:
+            return None, None
+        return cog, sys.modules[type(cog).__module__]
+
+    # ── verification cog bridge ────────────────────────────────────
+    def _vcog(self):
+        cog = self.bot.get_cog("Verification")
+        if cog is None or not hasattr(cog, "dash_state"):
+            return None, None
+        return cog, sys.modules[type(cog).__module__]
+
+    async def _vf(self, name: str, *args):
+        """Call an async method of the Verification cog and turn its errors into friendly dashboard errors."""
+        cog, vm = self._vcog()
+        if cog is None:
+            raise DashError("Verification is not available right now.", 503, "unavailable")
+        try:
+            return await getattr(cog, name)(*args)
+        except vm.WebError as e:
+            raise DashError(e.msg, e.status, e.code)
+        except discord.Forbidden:
+            raise DashError("Homura is missing a permission it needs for that. Check Manage Roles and Manage Channels.", 409, "missing_perms")
+        except discord.HTTPException:
+            raise DashError("Discord did not accept that. Please try again in a moment.", 502, "discord_error")
+        except DashError:
+            raise
+        except Exception:
+            log.exception("dashboard: verification call %s failed", name)
+            raise DashError("Something went wrong on the bot. Nothing was lost, please try again.", 500, "server_error")
+
+    async def _verification_state(self, guild: discord.Guild, lvl: str) -> Optional[dict]:
+        cog, _ = self._vcog()
+        if cog is None:
+            return None
+        try:
+            st = cog.dash_state(guild)
+            st["canEdit"] = lvl in ("owner", "extra", "admin")
+            return st
+        except Exception:
+            log.warning("dashboard: verification state failed (guild=%s)", guild.id, exc_info=True)
+            return None
+
+    # ── who is this person in that server? ─────────────────────────
+    async def _member(self, guild: discord.Guild, uid: int, fetch: bool = True):
+        m = guild.get_member(uid)
+        if m is not None or not fetch:
+            return m
+        try:
+            return await guild.fetch_member(uid)
+        except (discord.NotFound, discord.Forbidden):
+            return None
+        except discord.HTTPException:
+            return None
+
+    async def _level(self, guild: discord.Guild, uid: int, fetch: bool = True) -> Optional[str]:
+        """'owner' | 'extra' | 'admin' | None. This is the ONLY place access is decided."""
+        if uid == guild.owner_id:
+            return "owner"
+        if BOT_OWNER_ACCESS:
+            try:
+                from cogs import bypass as bp  # type: ignore
+            except Exception:
+                try:
+                    import bypass as bp  # type: ignore
+                except Exception:
+                    bp = None
+            if bp is not None and bp.is_owner(uid):
+                return "owner"
+        cog, nm = self._nuke()
+        if cog is not None:
+            try:
+                cfg = await nm.get_config(cog.db, guild.id)
+                if uid in cfg.extra_owners:
+                    return "extra"
+            except Exception:
+                log.warning("dashboard: extra owner lookup failed (guild=%s)", guild.id, exc_info=True)
+        ar, am = self._raid()
+        if ar is not None and str(guild.id) in ar.store.data:
+            try:
+                if uid in ar.store.data[str(guild.id)].get("extra_owners", []):
+                    return "extra"
+            except Exception:
+                pass
+        m = await self._member(guild, uid, fetch)
+        if m is not None:
+            p = m.guild_permissions
+            if p.administrator or p.manage_guild:
+                return "admin"
+        return None
+
+    def _guild(self, gid: Optional[int]) -> discord.Guild:
+        g = self.bot.get_guild(gid) if gid else None
+        if g is None:
+            raise DashError("Homura is not in that server.", 404, "no_guild")
+        return g
+
+    async def _need(self, data: dict, *levels: str) -> Tuple[discord.Guild, int, str]:
+        uid = _sid(data.get("user_id"))
+        gid = _sid(data.get("guild_id"))
+        if uid is None or gid is None:
+            raise DashError("Missing server or user.")
+        g = self._guild(gid)
+        lvl = await self._level(g, uid)
+        if lvl is None:
+            # same answer as "does not exist", so server ids cannot be probed
+            raise DashError("You do not have access to that server.", 403, "forbidden")
+        if levels and lvl not in levels:
+            raise DashError(
+                "Only the server owner can do that." if levels == ("owner",)
+                else "You can only look at this server. Ask the server owner or an extra owner to change it.",
+                403, "read_only",
+            )
+        return g, uid, lvl
+
+    # ── tiny serialisers ───────────────────────────────────────────
+    @staticmethod
+    def _avatar(obj) -> Optional[str]:
+        try:
+            return str(obj.display_avatar.replace(size=64, format="png").url)
+        except Exception:
+            return None
+
+    def _person(self, guild: discord.Guild, uid: int) -> dict:
+        m = guild.get_member(uid)
+        u = m or self.bot.get_user(uid)
+        return {
+            "id": str(uid),
+            "name": (getattr(u, "display_name", None) or getattr(u, "name", None) or f"User {uid}") if u else f"User {uid}",
+            "avatar": self._avatar(u) if u else None,
+            "bot": bool(getattr(u, "bot", False)),
+            "inGuild": m is not None,
+        }
+
+    @staticmethod
+    def _role(guild: discord.Guild, rid: int) -> dict:
+        r = guild.get_role(rid)
+        return {
+            "id": str(rid),
+            "name": r.name if r else f"Deleted role {rid}",
+            "color": (f"#{r.color.value:06x}" if r and r.color.value else None),
+            "missing": r is None,
+        }
+
+    @staticmethod
+    def _json(payload: dict, status: int = 200) -> web.Response:
+        return web.json_response(
+            payload, status=status,
+            headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"},
+        )
+
+    # ── state builders ─────────────────────────────────────────────
+    def _automod(self):
+        cog = self.bot.get_cog("AutoMod")
+        if cog is None:
+            return None, None
+        return cog, sys.modules[type(cog).__module__]
+
+    async def _automod_state(self, guild: discord.Guild) -> Optional[dict]:
+        cog, am = self._automod()
+        if cog is None:
+            return None
+        fd = await am.get_all_filter_data(guild.id)
+        enabled = await am.is_enabled(guild.id)
+        log_id = await am.get_log_channel(guild.id)
+        words = await am.get_blacklist(guild.id)
+        log_ch = guild.get_channel(log_id) if log_id else None
+        fixed = set(am._FIXED_PUNISHMENT)
+        return {
+            "status": bool(enabled),
+            "filters": [{"name": f, "on": bool(fd[f]["enabled"]), "punish": fd[f]["punishment"],
+                         "fixed": f in fixed} for f in am.ALL_FILTERS],
+            "punishments": list(am.PUNISHMENT_TYPES),
+            "logChannel": str(log_id) if log_id else None,
+            "logChannelOk": log_ch is not None,
+            "words": sorted(words),
+        }
+
+    async def _antinuke_state(self, guild: discord.Guild) -> Optional[dict]:
+        cog, nm = self._nuke()
+        if cog is None:
+            return None
+        cfg = await nm.get_config(cog.db, guild.id)
+        groups = [{"name": n, "keys": ks} for n, ks in nm._module_groups()]
+        wl_users = []
+        for uid, keys in cfg.wl_users.items():
+            p = self._person(guild, uid)
+            p["filters"] = sorted(keys)
+            wl_users.append(p)
+        wl_roles = []
+        for rid, keys in cfg.wl_roles.items():
+            r = self._role(guild, rid)
+            r["filters"] = sorted(keys)
+            wl_roles.append(r)
+        log_ch = guild.get_channel(cfg.log_channel_id) if cfg.log_channel_id else None
+        return {
+            "status": bool(cfg.status),
+            "setupDone": bool(cfg.setup_done),
+            "modules": {k: {"label": nm.FILTER_META[k], "on": bool(cfg.filters.get(k)),
+                            "punish": cfg.punish.get(k, nm.DEFAULT_PUNISHMENT)} for k in nm.FILTER_META},
+            "groups": groups,
+            "punishments": list(nm.PUNISHMENTS),
+            "logChannel": str(cfg.log_channel_id) if cfg.log_channel_id else None,
+            "logChannelOk": log_ch is not None,
+            "whitelistUsers": sorted(wl_users, key=lambda x: x["name"].lower()),
+            "whitelistRoles": sorted(wl_roles, key=lambda x: x["name"].lower()),
+            "extraOwners": sorted((self._person(guild, u) for u in cfg.extra_owners), key=lambda x: x["name"].lower()),
+        }
+
+    async def _antiraid_state(self, guild: discord.Guild) -> Optional[dict]:
+        cog, am = self._raid()
+        if cog is None:
+            return None
+        premium = await cog.has_premium(guild)
+        raw = cog.store.data.get(str(guild.id))
+        cfg = cog.store.get(guild.id) if raw is not None else am.default_config()
+        limits = {}
+        for k, (sec, lo, hi, desc) in am.SETTINGS.items():
+            limits[k] = {"value": cfg["limits"].get(k) if sec == "limits" else cfg.get(k),
+                         "min": lo, "max": hi, "desc": desc}
+        log_ch = guild.get_channel(cfg["log_channel"]) if cfg.get("log_channel") else None
+        until = float(cfg.get("raid_mode_until") or 0)
+        return {
+            "premium": bool(premium),
+            "enabled": bool(cfg.get("enabled")),
+            "modules": {k: {"label": v[0], "desc": v[1], "on": bool(cfg["modules"].get(k))} for k, v in am.MODULES.items()},
+            "groups": [{"name": n, "keys": ks} for n, ks in am.GROUPS],
+            "limits": limits,
+            "actions": {k: {"value": cfg.get(field), "allowed": sorted(allowed)} for k, (field, allowed) in am.ACTIONS.items()},
+            "autoLockdown": bool(cfg.get("auto_lockdown")),
+            "raidModeUntil": int(until * 1000) if until > time.time() else 0,
+            "lockdownActive": bool((cfg.get("lockdown") or {}).get("active")),
+            "logChannel": str(cfg["log_channel"]) if cfg.get("log_channel") else None,
+            "logChannelOk": log_ch is not None,
+            "whitelistUsers": sorted((self._person(guild, int(u)) for u in cfg.get("whitelist_users", [])), key=lambda x: x["name"].lower()),
+            "whitelistRoles": sorted((self._role(guild, int(r)) for r in cfg.get("whitelist_roles", [])), key=lambda x: x["name"].lower()),
+            "stats": dict(cfg.get("stats") or {}),
+        }
+
+    @staticmethod
+    def _channels(guild: discord.Guild) -> List[dict]:
+        out = []
+        for ch in sorted(guild.text_channels, key=lambda c: (c.category.position if c.category else -1, c.position)):
+            out.append({"id": str(ch.id), "name": ch.name, "category": ch.category.name if ch.category else None})
+            if len(out) >= 500:
+                break
+        return out
+
+    @staticmethod
+    def _roles(guild: discord.Guild) -> List[dict]:
+        roles = [r for r in guild.roles if not r.is_default()]
+        roles.sort(key=lambda r: -r.position)
+        return [{"id": str(r.id), "name": r.name, "color": (f"#{r.color.value:06x}" if r.color.value else None),
+                 "managed": r.managed} for r in roles[:300]]
+
+    async def _full_state(self, guild: discord.Guild, uid: int, lvl: str) -> dict:
+        me = guild.me
+        return {
+            "guild": {
+                "id": str(guild.id), "name": guild.name,
+                "icon": str(guild.icon.replace(size=128, format="png").url) if guild.icon else None,
+                "members": guild.member_count or 0,
+            },
+            "level": lvl,
+            "canEdit": lvl in ("owner", "extra"),
+            "isOwner": lvl == "owner",
+            "bot": {
+                "viewAuditLog": bool(me and me.guild_permissions.view_audit_log),
+                "banMembers": bool(me and me.guild_permissions.ban_members),
+                "kickMembers": bool(me and me.guild_permissions.kick_members),
+                "manageRoles": bool(me and me.guild_permissions.manage_roles),
+            },
+            "antinuke": await self._antinuke_state(guild),
+            "antiraid": await self._antiraid_state(guild),
+            "automod": await self._automod_state(guild),
+            "verification": await self._verification_state(guild, lvl),
+            "channels": self._channels(guild),
+            "roles": self._roles(guild),
+        }
+
+    # ── operations ─────────────────────────────────────────────────
+    async def op_guilds(self, data: dict) -> dict:
+        uid = _sid(data.get("user_id"))
+        if uid is None:
+            raise DashError("Missing user.")
+        hints = data.get("hint_ids") or []
+        if not isinstance(hints, list):
+            raise DashError("Invalid server list.")
+        out, fetches = [], 0
+        for raw in hints[:MAX_HINT_GUILDS]:
+            gid = _sid(raw)
+            g = self.bot.get_guild(gid) if gid else None
+            if g is None:
+                continue
+            cached = g.get_member(uid) is not None or uid == g.owner_id
+            fetch = (not cached) and fetches < 20
+            if fetch:
+                fetches += 1
+            lvl = await self._level(g, uid, fetch=fetch)
+            if lvl is None:
+                continue
+            out.append({
+                "id": str(g.id), "name": g.name, "level": lvl, "members": g.member_count or 0,
+                "icon": str(g.icon.replace(size=128, format="png").url) if g.icon else None,
+            })
+        out.sort(key=lambda x: ({"owner": 0, "extra": 1, "admin": 2}[x["level"]], x["name"].lower()))
+        return {"guilds": out}
+
+    async def op_guild(self, data: dict) -> dict:
+        g, uid, lvl = await self._need(data)
+        return {"state": await self._full_state(g, uid, lvl)}
+
+    async def op_members(self, data: dict) -> dict:
+        g, uid, lvl = await self._need(data, "owner", "extra")
+        q = str(data.get("q") or "").strip().lower()[:40]
+        if len(q) < 2:
+            return {"members": []}
+        out = []
+        qid = _sid(q)
+        if qid:
+            m = await self._member(g, qid)
+            if m:
+                out.append(m)
+        else:
+            for m in g.members:
+                if q in m.name.lower() or q in m.display_name.lower():
+                    out.append(m)
+                    if len(out) >= 15:
+                        break
+        return {"members": [{"id": str(m.id), "name": m.display_name, "username": m.name,
+                             "avatar": self._avatar(m), "bot": m.bot} for m in out]}
+
+    async def op_audit(self, data: dict) -> dict:
+        g, uid, lvl = await self._need(data, "owner", "extra")
+        import aiosqlite
+        rows: list = []
+        try:
+            if os.path.exists(AUDIT_DB):
+                async with aiosqlite.connect(AUDIT_DB) as db:
+                    async with db.execute(
+                        "SELECT user_id, note, ts FROM dash_audit WHERE guild_id = ? ORDER BY id DESC LIMIT 100",
+                        (g.id,)) as c:
+                        rows = await c.fetchall()
+        except Exception:
+            log.debug("dashboard: could not read audit log", exc_info=True)
+            raise DashError("Could not read the audit log right now. Try again in a moment.", 503, "unavailable")
+        return {"entries": [{"user": self._person(g, int(u)), "note": n, "ts": int(t) * 1000}
+                            for u, n, t in rows]}
+
+    async def _fetch_user_cached(self, uid: int):
+        """Full user (banner, accent) with a 10 minute cache so profile clicks do not hammer Discord."""
+        cache = self.__dict__.setdefault("_user_cache", {})
+        now = time.time()
+        hit = cache.get(uid)
+        if hit and hit[0] > now:
+            return hit[1]
+        try:
+            user = await self.bot.fetch_user(uid)
+        except Exception:
+            user = self.bot.get_user(uid)
+        cache[uid] = (now + 600, user)
+        return user
+
+    async def op_profile(self, data: dict) -> dict:
+        g, uid, lvl = await self._need(data, "owner", "extra")
+        tid = _sid(data.get("target"))
+        if tid is None:
+            raise DashError("Pick a user first.")
+        import aiosqlite
+        user = await self._fetch_user_cached(tid)
+        member = g.get_member(tid)
+        if user is None and member is None:
+            raise DashError("Could not find that user.", 404, "not_found")
+        src = member or user
+        banner = None
+        if user is not None and getattr(user, "banner", None):
+            try:
+                banner = str(user.banner.url)
+            except Exception:
+                banner = None
+        roles = []
+        if member is not None:
+            for r in sorted(member.roles, key=lambda r: r.position, reverse=True):
+                if r.is_default():
+                    continue
+                roles.append({"id": str(r.id), "name": r.name,
+                              "color": f"#{r.colour.value:06x}" if r.colour.value else None})
+        history: list = []
+        try:
+            if os.path.exists(AUDIT_DB):
+                async with aiosqlite.connect(AUDIT_DB) as db:
+                    async with db.execute(
+                        "SELECT note, ts FROM dash_audit WHERE guild_id = ? AND user_id = ? ORDER BY id DESC LIMIT 25",
+                        (g.id, tid)) as c:
+                        history = [{"note": n, "ts": int(t) * 1000} for n, t in await c.fetchall()]
+        except Exception:
+            log.debug("dashboard: could not read profile history", exc_info=True)
+        name = (getattr(member, "display_name", None) or getattr(user, "global_name", None)
+                or getattr(user, "name", None) or f"User {tid}")
+        username = getattr(user, "name", None) or getattr(member, "name", None) or str(tid)
+        avatar = None
+        try:
+            avatar = str((src).display_avatar.replace(size=256).url)
+        except Exception:
+            avatar = None
+        created = getattr(src, "created_at", None)
+        joined = getattr(member, "joined_at", None) if member is not None else None
+        return {"profile": {
+            "id": str(tid),
+            "name": str(name),
+            "username": str(username),
+            "avatar": avatar,
+            "banner": banner,
+            "bot": bool(getattr(user, "bot", False)),
+            "inGuild": member is not None,
+            "isOwner": g.owner_id == tid,
+            "createdAt": int(created.timestamp() * 1000) if created else None,
+            "joinedAt": int(joined.timestamp() * 1000) if joined else None,
+            "roles": roles,
+            "history": history,
+        }}
+
+    # ── member verification on the website ─────────────────────────
+    def _vguild(self, data: dict) -> Tuple[discord.Guild, int]:
+        uid = _sid(data.get("user_id"))
+        gid = _sid(data.get("guild_id"))
+        if uid is None or gid is None:
+            raise DashError("This verification link is not valid.", 400, "bad_link")
+        g = self.bot.get_guild(gid)
+        if g is None:
+            raise DashError("Homura is not in that server, so it can't verify you there.", 404, "no_guild")
+        return g, uid
+
+    async def op_v_info(self, data: dict) -> dict:
+        g, uid = self._vguild(data)
+        return await self._vf("web_info", g, uid)
+
+    async def op_v_start(self, data: dict) -> dict:
+        g, uid = self._vguild(data)
+        return await self._vf("web_start", g, uid)
+
+    async def op_v_submit(self, data: dict) -> dict:
+        g, uid = self._vguild(data)
+        cid = str(data.get("cid") or "")[:64]
+        answer = str(data.get("answer") if data.get("answer") is not None else "")[:100]
+        return await self._vf("web_submit", g, uid, cid, answer)
+
+    async def op_act(self, data: dict) -> dict:
+        action = str(data.get("action") or "")
+        payload = data.get("data") or {}
+        if not isinstance(payload, dict):
+            raise DashError("Invalid data.")
+        spec = self.ACTIONS.get(action)
+        if spec is None:
+            raise DashError("Unknown action.", 400, "unknown_action")
+        if action in DANGEROUS_OFF and payload.get("on") is False and payload.get("confirm") is not True:
+            raise DashError("Please confirm before turning this off.", 409, "confirm_required")
+        fn, levels = spec
+        g, uid, lvl = await self._need(data, *levels)
+        cool = self.__dict__.setdefault("_act_last", {})
+        key = (g.id, uid, action if action != "vf.set" else "vf.set:" + ",".join(sorted(map(str, payload)))[:80])
+        now = time.monotonic()
+        if now - cool.get(key, 0.0) < ACT_COOLDOWN:
+            raise DashError("Slow down a little and try again.", 429, "rate_limited")
+        cool[key] = now
+        if len(cool) > 5000:
+            cool.clear()
+        lock = self._locks.setdefault(g.id, asyncio.Lock())
+        async with lock:                       # one change at a time per server
+            note = await fn(self, g, uid, payload)
+        await self._audit(g, uid, note)
+        return {"state": await self._full_state(g, uid, lvl), "message": note}
+
+    # ── audit trail (to the antinuke log channel) ──────────────────
+    def _schedule_am_sync(self, guild: discord.Guild, am) -> None:
+        """Sync AutoMod's native rules once per burst of changes. Only one sync per server is pending at a time."""
+        pend = self.__dict__.setdefault("_am_sync_pending", set())
+        if guild.id in pend:
+            return
+        pend.add(guild.id)
+
+        async def _run():
+            try:
+                await asyncio.sleep(AM_SYNC_DELAY)
+                await am.sync_native_rules(guild)
+            except Exception:
+                log.warning("dashboard: AutoMod sync failed (guild=%s)", guild.id, exc_info=True)
+            finally:
+                pend.discard(guild.id)
+
+        asyncio.create_task(_run())
+
+    def _queue_audit_post(self, ch, uid: int, note: str) -> None:
+        """Collect audit lines and send them to the log channel as one message, so spam cannot flood it."""
+        pend = self.__dict__.setdefault("_audit_pend", {})
+        key = ch.id
+        line = (uid, str(note)[:150])
+        if key in pend:
+            pend[key][1].append(line)
+            return
+        pend[key] = (ch, [line])
+
+        async def _flush():
+            await asyncio.sleep(AUDIT_BATCH_DELAY)
+            target, items = pend.pop(key, (ch, []))
+            if not items:
+                return
+            lines = [f"**Dashboard** · <@{u}> · {n}" for u, n in items[:10]]
+            if len(items) > 10:
+                lines.append(f"-# +{len(items) - 10} more changes, see the Audit logs in the dashboard")
+            try:
+                await target.send("\n".join(lines), allowed_mentions=discord.AllowedMentions.none())
+            except Exception:
+                log.debug("dashboard: audit batch not sent", exc_info=True)
+
+        asyncio.create_task(_flush())
+
+    async def _record(self, guild: discord.Guild, uid: int, note: str) -> None:
+        """Keep a durable trail of dashboard changes (last AUDIT_KEEP per server)."""
+        import aiosqlite
+        try:
+            os.makedirs("db", exist_ok=True)
+            async with aiosqlite.connect(AUDIT_DB) as db:
+                await db.execute("CREATE TABLE IF NOT EXISTS dash_audit ("
+                                 "id INTEGER PRIMARY KEY AUTOINCREMENT, guild_id INTEGER NOT NULL, "
+                                 "user_id INTEGER NOT NULL, note TEXT NOT NULL, ts INTEGER NOT NULL)")
+                await db.execute("INSERT INTO dash_audit (guild_id, user_id, note, ts) VALUES (?,?,?,?)",
+                                 (guild.id, uid, str(note)[:300], int(time.time())))
+                await db.execute("DELETE FROM dash_audit WHERE guild_id = ? AND id NOT IN "
+                                 "(SELECT id FROM dash_audit WHERE guild_id = ? ORDER BY id DESC LIMIT ?)",
+                                 (guild.id, guild.id, AUDIT_KEEP))
+                await db.commit()
+        except Exception:
+            log.debug("dashboard: could not store audit entry", exc_info=True)
+
+    async def _audit(self, guild: discord.Guild, uid: int, note: str) -> None:
+        await self._record(guild, uid, note)
+        try:
+            cog, nm = self._nuke()
+            ch = None
+            if cog is not None:
+                ch = await nm.get_log_channel(cog.db, guild)
+            if ch is None:
+                ar, _ = self._raid()
+                if ar is not None and str(guild.id) in ar.store.data:
+                    cid = ar.store.data[str(guild.id)].get("log_channel")
+                    ch = guild.get_channel(cid) if cid else None
+            if ch is not None and hasattr(ch, "send"):
+                self._queue_audit_post(ch, uid, note)
+        except Exception:
+            log.debug("dashboard: audit message failed", exc_info=True)
+
+    # ═══════════════════════════════════════════════════════════════
+    #  Actions
+    # ═══════════════════════════════════════════════════════════════
+    # ---- Antinuke ----
+    async def _an_ready(self, guild: discord.Guild, need_setup: bool = True):
+        cog, nm = self._nuke()
+        if cog is None:
+            raise DashError("Antinuke is not available right now.", 503, "unavailable")
+        cfg = await nm.get_config(cog.db, guild.id)
+        if need_setup and not cfg.setup_done:
+            raise DashError("Antinuke is not set up yet. Run the antinuke setup command in Discord once, then you can control it here.",
+                            409, "setup_required")
+        return cog, nm, cfg
+
+    async def a_an_toggle(self, guild, uid, p) -> str:
+        cog, nm, cfg = await self._an_ready(guild)
+        on = bool(p.get("on"))
+        if on:
+            if cfg.status:
+                return "Antinuke is already on"
+            if guild.id in cog._setup_running:
+                raise DashError("Antinuke is busy starting up. Try again in a moment.", 409, "busy")
+            cog._setup_running.add(guild.id)
+            try:
+                res = await cog._initialize(guild, nm._Pusher(), config=None, create_logs=False,
+                                            title="Enabling Antinuke", prefix=".")
+            finally:
+                cog._setup_running.discard(guild.id)
+            if not res.ok:
+                text = re.sub(r"[*`_]", "", res.error or "Could not turn Antinuke on.")
+                raise DashError(text, 409, "enable_failed")
+            return "turned Antinuke ON"
+        await nm.db_write(cog.db, guild.id, [("UPDATE antinuke SET status = 0 WHERE guild_id = ?", (guild.id,))])
+        return "turned Antinuke OFF"
+
+    async def a_an_module(self, guild, uid, p) -> str:
+        cog, nm, cfg = await self._an_ready(guild)
+        key, on = str(p.get("key") or ""), bool(p.get("on"))
+        if key != "all" and key not in nm.FILTER_META:
+            raise DashError("Unknown module.")
+        cols = list(nm.FILTER_META)
+        stmts = []
+        if not cfg.has_filters:
+            defaults = nm.default_filter_map()
+            ph = ", ".join(["?"] * (len(cols) + 1))
+            stmts.append((f"INSERT OR IGNORE INTO antinuke_filters (guild_id, {', '.join(cols)}) VALUES ({ph})",
+                          [guild.id] + [defaults[k] for k in cols]))
+        if key == "all":
+            stmts.append((f"UPDATE antinuke_filters SET {', '.join(f'{k} = ?' for k in cols)} WHERE guild_id = ?",
+                          [1 if on else 0] * len(cols) + [guild.id]))
+            label = "all modules"
+        else:
+            stmts.append((f"UPDATE antinuke_filters SET {key} = ? WHERE guild_id = ?", (1 if on else 0, guild.id)))
+            label = nm.FILTER_META[key]
+        await nm.db_write(cog.db, guild.id, stmts)
+        return f"turned **{label}** {'on' if on else 'off'}"
+
+    async def a_an_punish(self, guild, uid, p) -> str:
+        cog, nm, cfg = await self._an_ready(guild)
+        key, value = str(p.get("key") or ""), str(p.get("value") or "")
+        if value not in nm.PUNISHMENTS:
+            raise DashError("Unknown punishment.")
+        if key != "all" and key not in nm.FILTER_META:
+            raise DashError("Unknown module.")
+        attr, label = nm.PUNISHMENT_PERM[value]
+        if not getattr(guild.me.guild_permissions, attr, False):
+            raise DashError(f"I am missing the {label} permission in this server, so I could not use '{value}'.", 409, "bot_perms")
+        cols = list(nm.FILTER_META)
+        stmts = [("INSERT OR IGNORE INTO antinuke_punishments (guild_id) VALUES (?)", (guild.id,))]
+        if key == "all":
+            stmts.append((f"UPDATE antinuke_punishments SET {', '.join(f'{k} = ?' for k in cols)} WHERE guild_id = ?",
+                          [value] * len(cols) + [guild.id]))
+            what = "every module"
+        else:
+            stmts.append((f"UPDATE antinuke_punishments SET {key} = ? WHERE guild_id = ?", (value, guild.id)))
+            what = nm.FILTER_META[key]
+        await nm.db_write(cog.db, guild.id, stmts)
+        return f"set the punishment for **{what}** to **{value}**"
+
+    async def a_an_log(self, guild, uid, p) -> str:
+        cog, nm, cfg = await self._an_ready(guild, need_setup=False)
+        cid = p.get("channel_id")
+        if cid in (None, "", "none"):
+            await nm.db_write(cog.db, guild.id, [("DELETE FROM antinuke_logs WHERE guild_id = ?", (guild.id,))])
+            return "reset the Antinuke log channel"
+        ch = guild.get_channel(_sid(cid) or 0)
+        if not isinstance(ch, discord.TextChannel):
+            raise DashError("Pick a text channel from this server.")
+        missing = nm._missing_log_perms(ch, guild.me)
+        if missing:
+            raise DashError(f"I can not log to #{ch.name}. I am missing: {', '.join(missing)}.", 409, "bot_perms")
+        await nm.db_write(cog.db, guild.id, [("INSERT OR REPLACE INTO antinuke_logs (guild_id, channel_id) VALUES (?, ?)", (guild.id, ch.id))])
+        return f"set the Antinuke log channel to **#{ch.name}**"
+
+    async def a_an_wl_add(self, guild, uid, p) -> str:
+        cog, nm, cfg = await self._an_ready(guild)
+        kind, tid = str(p.get("kind") or ""), _sid(p.get("id"))
+        if tid is None:
+            raise DashError("Invalid id.")
+        if kind == "role":
+            role = guild.get_role(tid)
+            if role is None or role.is_default():
+                raise DashError("That role does not exist (or is @everyone, which can not be whitelisted).")
+            if tid not in cfg.wl_roles and len(cfg.wl_roles) >= MAX_WL_ROLES:
+                raise DashError(f"You can whitelist up to {MAX_WL_ROLES} roles.")
+            await nm.db_write(cog.db, guild.id, [nm._wl_role_insert(guild.id, tid)])
+            return f"whitelisted the role **{role.name}**"
+        if kind == "user":
+            m = await self._member(guild, tid)
+            if m is None:
+                raise DashError("That person is not in this server.")
+            if tid not in cfg.wl_users and len(cfg.wl_users) >= MAX_WL_USERS:
+                raise DashError(f"You can whitelist up to {MAX_WL_USERS} members.")
+            await nm.db_write(cog.db, guild.id, [nm._wl_user_insert(guild.id, tid, "bot" if m.bot else "user")])
+            return f"whitelisted **{m.display_name}**"
+        raise DashError("Unknown whitelist type.")
+
+    async def a_an_wl_remove(self, guild, uid, p) -> str:
+        cog, nm, cfg = await self._an_ready(guild, need_setup=False)
+        kind, tid = str(p.get("kind") or ""), _sid(p.get("id"))
+        if tid is None:
+            raise DashError("Invalid id.")
+        if kind == "role":
+            sql = "DELETE FROM antinuke_role_whitelist WHERE guild_id = ? AND role_id = ?"
+        elif kind == "user":
+            sql = "DELETE FROM antinuke_whitelist WHERE guild_id = ? AND user_id = ?"
+        else:
+            raise DashError("Unknown whitelist type.")
+        await nm.db_write(cog.db, guild.id, [(sql, (guild.id, tid))])
+        return "removed someone from the Antinuke whitelist"
+
+    async def a_an_wl_set(self, guild, uid, p) -> str:
+        cog, nm, cfg = await self._an_ready(guild)
+        kind, tid = str(p.get("kind") or ""), _sid(p.get("id"))
+        key, on = str(p.get("key") or ""), bool(p.get("on"))
+        if tid is None:
+            raise DashError("Invalid id.")
+        if key != "all" and key not in nm.FILTER_META:
+            raise DashError("Unknown module.")
+        if kind == "role":
+            table, col, known = "antinuke_role_whitelist", "role_id", tid in cfg.wl_roles
+        elif kind == "user":
+            table, col, known = "antinuke_whitelist", "user_id", tid in cfg.wl_users
+        else:
+            raise DashError("Unknown whitelist type.")
+        if not known:
+            raise DashError("That entry is not on the whitelist.")
+        cols = list(nm.FILTER_META)
+        if key == "all":
+            sql = f"UPDATE {table} SET {', '.join(f'{k} = ?' for k in cols)} WHERE guild_id = ? AND {col} = ?"
+            params = [1 if on else 0] * len(cols) + [guild.id, tid]
+        else:
+            sql = f"UPDATE {table} SET {key} = ? WHERE guild_id = ? AND {col} = ?"
+            params = [1 if on else 0, guild.id, tid]
+        await nm.db_write(cog.db, guild.id, [(sql, params)])
+        return f"changed what a whitelisted {kind} is immune to"
+
+    async def a_an_eo_add(self, guild, uid, p) -> str:
+        cog, nm, cfg = await self._an_ready(guild, need_setup=False)
+        tid = _sid(p.get("id"))
+        if tid is None:
+            raise DashError("Invalid id.")
+        m = await self._member(guild, tid)
+        if m is None or m.bot:
+            raise DashError("Pick a real person who is in this server (bots can not be extra owners).")
+        if tid not in cfg.extra_owners and len(cfg.extra_owners) >= MAX_EXTRA_OWNERS:
+            raise DashError(f"You can have up to {MAX_EXTRA_OWNERS} extra owners.")
+        await nm.db_write(cog.db, guild.id, [("INSERT OR REPLACE INTO extraowners (guild_id, owner_id) VALUES (?, ?)", (guild.id, tid))])
+        return f"made **{m.display_name}** an extra owner"
+
+    async def a_an_eo_remove(self, guild, uid, p) -> str:
+        cog, nm, cfg = await self._an_ready(guild, need_setup=False)
+        tid = _sid(p.get("id"))
+        if tid is None:
+            raise DashError("Invalid id.")
+        await nm.db_write(cog.db, guild.id, [("DELETE FROM extraowners WHERE guild_id = ? AND owner_id = ?", (guild.id, tid))])
+        return "removed an extra owner"
+
+    # ---- Anti-Raid ----
+    async def _ar_ready(self):
+        cog, am = self._raid()
+        if cog is None:
+            raise DashError("Anti-Raid is not available right now.", 503, "unavailable")
+        return cog, am
+
+    async def _ar_premium(self, cog, guild):
+        if not await cog.has_premium(guild):
+            raise DashError("Anti-Raid is a premium feature. This server does not have premium yet.", 402, "premium_required")
+
+    async def a_ar_toggle(self, guild, uid, p) -> str:
+        cog, am = await self._ar_ready(); await self._ar_premium(cog, guild)
+        cfg = cog.cfg(guild)
+        cfg["enabled"] = bool(p.get("on"))
+        await cog.commit()
+        return f"turned Anti-Raid {'ON' if cfg['enabled'] else 'OFF'}"
+
+    async def a_ar_module(self, guild, uid, p) -> str:
+        cog, am = await self._ar_ready(); await self._ar_premium(cog, guild)
+        key, on = str(p.get("key") or ""), bool(p.get("on"))
+        cfg = cog.cfg(guild)
+        if key == "all":
+            for k in cfg["modules"]:
+                cfg["modules"][k] = on
+            label = "all Anti-Raid modules"
+        elif key in am.MODULES:
+            cfg["modules"][key] = on
+            label = am.MODULES[key][0]
+        else:
+            raise DashError("Unknown module.")
+        await cog.commit()
+        return f"turned **{label}** {'on' if on else 'off'}"
+
+    async def a_ar_set(self, guild, uid, p) -> str:
+        cog, am = await self._ar_ready(); await self._ar_premium(cog, guild)
+        key = str(p.get("key") or "")
+        if key not in am.SETTINGS:
+            raise DashError("Unknown setting.")
+        sec, lo, hi, desc = am.SETTINGS[key]
+        try:
+            value = int(p.get("value"))
+        except (TypeError, ValueError):
+            raise DashError("Enter a whole number.")
+        if not lo <= value <= hi:
+            raise DashError(f"{desc} must be between {lo} and {hi}.")
+        cfg = cog.cfg(guild)
+        if sec == "limits":
+            cfg["limits"][key] = value
+        else:
+            cfg[key] = value
+        await cog.commit()
+        return f"set **{desc.lower()}** to {value}"
+
+    async def a_ar_action(self, guild, uid, p) -> str:
+        cog, am = await self._ar_ready(); await self._ar_premium(cog, guild)
+        kind, value = str(p.get("kind") or "").lower(), str(p.get("value") or "").lower()
+        if kind not in am.ACTIONS:
+            raise DashError("Unknown action type.")
+        field, allowed = am.ACTIONS[kind]
+        if value not in allowed:
+            raise DashError(f"Allowed for {kind}: {', '.join(sorted(allowed))}.")
+        cog.cfg(guild)[field] = value
+        await cog.commit()
+        return f"set the **{kind}** action to **{value}**"
+
+    async def a_ar_autolock(self, guild, uid, p) -> str:
+        cog, am = await self._ar_ready(); await self._ar_premium(cog, guild)
+        cfg = cog.cfg(guild)
+        cfg["auto_lockdown"] = bool(p.get("on"))
+        await cog.commit()
+        return f"turned auto lockdown {'on' if cfg['auto_lockdown'] else 'off'}"
+
+    async def a_ar_log(self, guild, uid, p) -> str:
+        cog, am = await self._ar_ready(); await self._ar_premium(cog, guild)
+        cfg = cog.cfg(guild)
+        cid = p.get("channel_id")
+        if cid in (None, "", "none"):
+            cfg["log_channel"] = None
+            await cog.commit()
+            return "turned off the Anti-Raid log channel"
+        ch = guild.get_channel(_sid(cid) or 0)
+        if not isinstance(ch, discord.TextChannel):
+            raise DashError("Pick a text channel from this server.")
+        perms = ch.permissions_for(guild.me)
+        if not (perms.view_channel and perms.send_messages):
+            raise DashError(f"I can not send messages in #{ch.name}.", 409, "bot_perms")
+        cfg["log_channel"] = ch.id
+        await cog.commit()
+        return f"set the Anti-Raid log channel to **#{ch.name}**"
+
+    async def a_ar_wl_add(self, guild, uid, p) -> str:
+        cog, am = await self._ar_ready(); await self._ar_premium(cog, guild)
+        kind, tid = str(p.get("kind") or ""), _sid(p.get("id"))
+        if tid is None:
+            raise DashError("Invalid id.")
+        cfg = cog.cfg(guild)
+        if kind == "role":
+            role = guild.get_role(tid)
+            if role is None or role.is_default():
+                raise DashError("That role does not exist (or is @everyone, which can not be whitelisted).")
+            bucket, what = cfg["whitelist_roles"], f"the role **{role.name}**"
+            cap = MAX_WL_ROLES
+        elif kind == "user":
+            m = await self._member(guild, tid)
+            if m is None:
+                raise DashError("That person is not in this server.")
+            bucket, what = cfg["whitelist_users"], f"**{m.display_name}**"
+            cap = MAX_WL_USERS
+        else:
+            raise DashError("Unknown whitelist type.")
+        if tid not in bucket:
+            if len(bucket) >= cap:
+                raise DashError(f"The Anti-Raid whitelist is full ({cap}).")
+            bucket.append(tid)
+        await cog.commit()
+        return f"added {what} to the Anti-Raid whitelist"
+
+    async def a_ar_wl_remove(self, guild, uid, p) -> str:
+        cog, am = await self._ar_ready(); await self._ar_premium(cog, guild)
+        kind, tid = str(p.get("kind") or ""), _sid(p.get("id"))
+        if tid is None or kind not in ("user", "role"):
+            raise DashError("Invalid request.")
+        cfg = cog.cfg(guild)
+        bucket = cfg["whitelist_roles"] if kind == "role" else cfg["whitelist_users"]
+        if tid in bucket:
+            bucket.remove(tid)
+        await cog.commit()
+        return "removed someone from the Anti-Raid whitelist"
+
+    async def a_ar_raidmode(self, guild, uid, p) -> str:
+        cog, am = await self._ar_ready(); await self._ar_premium(cog, guild)
+        cfg = cog.cfg(guild)
+        if bool(p.get("on")):
+            try:
+                mins = int(p.get("minutes") or cfg["raid_minutes"])
+            except (TypeError, ValueError):
+                raise DashError("Enter the minutes as a whole number.")
+            mins = max(1, min(mins, 720))
+            await cog.set_raid(guild, cfg, mins, f"Dashboard ({uid})")
+            await cog.commit()
+            return f"turned RAID MODE on for {mins} minute(s). New joins are blocked"
+        await cog.set_raid(guild, cfg, None, f"Dashboard ({uid})")
+        await cog.commit()
+        return "turned raid mode off"
+
+    # ---- AutoMod ----
+    async def _am_ready(self):
+        cog, am = self._automod()
+        if cog is None or am is None:
+            raise DashError("AutoMod is not available right now.", 503, "unavailable")
+        return cog, am
+
+    async def a_am_toggle(self, guild, uid, p) -> str:
+        cog, am = await self._am_ready()
+        on = bool(p.get("on"))
+        await am.set_master(guild.id, on)
+        if on:
+            self._schedule_am_sync(guild, am)
+        return "turned AutoMod ON" if on else "turned AutoMod OFF"
+
+    async def a_am_filter(self, guild, uid, p) -> str:
+        cog, am = await self._am_ready()
+        key, on = str(p.get("key") or ""), bool(p.get("on"))
+        if key not in am.ALL_FILTERS:
+            raise DashError("Unknown module.")
+        await am.set_filter(guild.id, key, enabled=on)
+        self._schedule_am_sync(guild, am)
+        return f"turned **{key}** {'on' if on else 'off'}"
+
+    async def a_am_punish(self, guild, uid, p) -> str:
+        cog, am = await self._am_ready()
+        key, value = str(p.get("key") or ""), str(p.get("value") or "")
+        if value not in am.PUNISHMENT_TYPES:
+            raise DashError("Unknown punishment.")
+        if key == "all":
+            await am.set_punishment_many(guild.id, am.PUNISHABLE_FILTERS, value)
+            am._cfg_invalidate()
+            what = "every module"
+        elif key in am.PUNISHABLE_FILTERS:
+            await am.set_filter(guild.id, key, punishment=value)
+            what = key
+        else:
+            raise DashError("That module always uses its own fixed punishment.")
+        return f"set the punishment for **{what}** to **{value}**"
+
+    async def a_am_log(self, guild, uid, p) -> str:
+        cog, am = await self._am_ready()
+        cid = p.get("channel_id")
+        if cid in (None, "", "none"):
+            await am.set_log_channel(guild.id, None)
+            return "reset the AutoMod log channel"
+        ch = guild.get_channel(_sid(cid) or 0)
+        if not isinstance(ch, discord.TextChannel):
+            raise DashError("Pick a text channel from this server.")
+        if not ch.permissions_for(guild.me).send_messages:
+            raise DashError(f"I can not send messages in #{ch.name}.", 409, "bot_perms")
+        await am.set_log_channel(guild.id, ch.id)
+        return f"set the AutoMod log channel to **#{ch.name}**"
+
+    async def a_am_word_add(self, guild, uid, p) -> str:
+        cog, am = await self._am_ready()
+        word = str(p.get("word") or "").strip().lower()[:40]
+        if not word:
+            raise DashError("Type a word first.")
+        if len(await am.get_blacklist(guild.id)) >= 200:
+            raise DashError("The blacklist is full (200 words). Remove some first.", 409, "limit")
+        import aiosqlite
+        async with aiosqlite.connect(am.DB_PATH) as db:
+            await db.execute("INSERT OR IGNORE INTO automod_blacklist (guild_id, word) VALUES (?,?)",
+                             (guild.id, word))
+            await db.commit()
+        am._cfg_invalidate()
+        self._schedule_am_sync(guild, am)
+        return f"added **{word}** to the blacklist"
+
+    async def a_am_word_remove(self, guild, uid, p) -> str:
+        cog, am = await self._am_ready()
+        word = str(p.get("word") or "").strip().lower()[:40]
+        if not word:
+            raise DashError("Pick a word to remove.")
+        import aiosqlite
+        async with aiosqlite.connect(am.DB_PATH) as db:
+            await db.execute("DELETE FROM automod_blacklist WHERE guild_id=? AND word=?", (guild.id, word))
+            await db.commit()
+        am._cfg_invalidate()
+        self._schedule_am_sync(guild, am)
+        return f"removed **{word}** from the blacklist"
+
+    async def a_preset_apply(self, guild, uid, p) -> str:
+        name = str(p.get("name") or "")
+        preset = PRESETS.get(name)
+        if preset is None:
+            raise DashError("Unknown preset.")
+        cog, am = await self._am_ready()
+        filters = list(am.ALL_FILTERS) if preset["automod"] == "all" else list(preset["automod"])
+        await am.set_master(guild.id, True)
+        await am.set_enabled_many(guild.id, set(filters))
+        await am.set_punishment_many(guild.id, am.PUNISHABLE_FILTERS, preset["punish"])
+        am._cfg_invalidate()
+        self._schedule_am_sync(guild, am)
+        applied = ["AutoMod"]
+        # Antinuke and Anti-Raid are optional: skipped quietly when not set up or not premium.
+        try:
+            await self.a_an_module(guild, uid, {"key": "all", "on": True})
+            await self.a_an_punish(guild, uid, {"key": "all", "value": preset["an_punish"]})
+            applied.append("Antinuke")
+        except DashError:
+            pass
+        try:
+            await self.a_ar_toggle(guild, uid, {"on": True})
+            applied.append("Anti-Raid")
+        except DashError:
+            pass
+        return f"applied the **{name}** preset: " + ", ".join(applied)
+
+    # ---- Verification ----
+    async def a_vf_set(self, guild, uid, p) -> str:
+        return await self._vf("dash_set", guild, p)
+
+    async def a_vf_setup(self, guild, uid, p) -> str:
+        preset = str(p.get("preset") or "") or None
+        return await self._vf("dash_setup", guild, str(p.get("mode") or ""), p.get("lock") is not False, p.get("web") is not False, preset)
+
+    async def a_vf_finish(self, guild, uid, p) -> str:
+        return await self._vf("dash_finish", guild)
+
+    async def a_vf_post(self, guild, uid, p) -> str:
+        return await self._vf("dash_post", guild)
+
+    async def a_vf_force(self, guild, uid, p) -> str:
+        target = _sid(p.get("id"))
+        if target is None:
+            raise DashError("Enter a valid member ID (the long number).")
+        return await self._vf("dash_force", guild, target)
+
+    async def a_vf_unverify(self, guild, uid, p) -> str:
+        target = _sid(p.get("id"))
+        if target is None:
+            raise DashError("Enter a valid member ID (the long number).")
+        return await self._vf("dash_unverify", guild, target)
+
+    async def a_vf_review(self, guild, uid, p) -> str:
+        target = _sid(p.get("id"))
+        if target is None:
+            raise DashError("Pick a member first.")
+        return await self._vf("dash_review", guild, target, p.get("approve") is True)
+
+    # action -> (handler, who may call it)
+    ACTIONS: Dict[str, Tuple[Any, Tuple[str, ...]]] = {
+        "an.toggle":    (a_an_toggle,    ("owner", "extra")),
+        "an.module":    (a_an_module,    ("owner", "extra")),
+        "an.punish":    (a_an_punish,    ("owner", "extra")),
+        "an.log":       (a_an_log,       ("owner", "extra")),
+        "an.wl.add":    (a_an_wl_add,    ("owner", "extra")),
+        "an.wl.remove": (a_an_wl_remove, ("owner", "extra")),
+        "an.wl.set":    (a_an_wl_set,    ("owner", "extra")),
+        "an.eo.add":    (a_an_eo_add,    ("owner",)),
+        "an.eo.remove": (a_an_eo_remove, ("owner",)),
+        "ar.toggle":    (a_ar_toggle,    ("owner",)),
+        "ar.module":    (a_ar_module,    ("owner",)),
+        "ar.set":       (a_ar_set,       ("owner",)),
+        "ar.action":    (a_ar_action,    ("owner",)),
+        "ar.autolock":  (a_ar_autolock,  ("owner",)),
+        "ar.log":       (a_ar_log,       ("owner",)),
+        "ar.wl.add":    (a_ar_wl_add,    ("owner",)),
+        "ar.wl.remove": (a_ar_wl_remove, ("owner",)),
+        "ar.raidmode":  (a_ar_raidmode,  ("owner", "extra")),
+        "am.toggle":      (a_am_toggle,      ("owner", "extra")),
+        "am.filter":      (a_am_filter,      ("owner", "extra")),
+        "am.punish":      (a_am_punish,      ("owner", "extra")),
+        "am.log":         (a_am_log,         ("owner", "extra")),
+        "am.word.add":    (a_am_word_add,    ("owner", "extra")),
+        "am.word.remove": (a_am_word_remove, ("owner", "extra")),
+        "preset.apply":   (a_preset_apply,   ("owner",)),
+        "vf.set":         (a_vf_set,         ("owner", "extra", "admin")),
+        "vf.setup":       (a_vf_setup,       ("owner", "extra", "admin")),
+        "vf.post":        (a_vf_post,        ("owner", "extra", "admin")),
+        "vf.finish":      (a_vf_finish,      ("owner", "extra", "admin")),
+        "vf.review":      (a_vf_review,      ("owner", "extra", "admin")),
+        "vf.force":       (a_vf_force,       ("owner", "extra", "admin")),
+        "vf.unverify":    (a_vf_unverify,    ("owner", "extra", "admin")),
     }
-    d._status=r.status;
-    if(r.status===401&&d.code==="login"){S.me=null;S.phase="login"}
-    return d;
-  }catch(e){return{ok:false,error:"No connection. Check your internet and try again.",_status:0}}
-}
 
-/* ---------- pieces ---------- */
-function steps(n){
-  const s=[["1","Log in"],["2","Verify"],["3","Done"]];
-  return '<div class="steps" aria-label="Progress">'+s.map((x,i)=>{
-    const st=i<n?"done":i===n?"on":"";
-    return (i?'<span class="bar"></span>':'')+'<span class="s '+st+'"><span class="n">'+(i<n?I.check.replace("<svg",'<svg width="12" height="12"'):x[0])+'</span><span class="t">'+x[1]+'</span></span>';
-  }).join("")+'</div>';
-}
-function guildBox(g){
-  if(!g)return"";
-  const ini=esc(String(g.name||"?").trim().slice(0,2).toUpperCase());
-  return '<div class="srv"><span class="ico">'+(safeImg(g.icon)?'<img alt="" src="'+esc(g.icon)+'">':ini)+'</span><span style="min-width:0"><b>'+esc(g.name)+'</b><small>'+Number(g.members||0).toLocaleString()+' members</small></span></div>';
-}
-function whoBox(){
-  if(!S.me)return"";
-  return '<div class="who">'+(safeImg(S.me.avatar)?'<img alt="" src="'+esc(S.me.avatar)+'">':'<span class="ph"></span>')+'<span>'+esc(S.me.name)+'</span><button type="button" data-a="logout">Not you? Log out</button></div>';
-}
-function bigIcon(kind){return '<div class="big '+(kind||"")+'" aria-hidden="true"><svg viewBox="0 0 96 96"><circle class="bg" cx="48" cy="48" r="44"/><path class="ck" d="'+(kind==="wait"?'M48 28v22l13 8':kind==="stop"?'M34 34l28 28M62 34L34 62':'M30 50l13 13 24-27')+'"/></svg></div>'}
-function spinDial(){return '<div class="dial" aria-hidden="true"><svg viewBox="0 0 200 200"><defs><linearGradient id="dg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b79cff"/><stop offset="1" stop-color="#f0abfc"/></linearGradient></defs><circle class="b" cx="100" cy="100" r="92"/><circle class="a" cx="100" cy="100" r="92"/></svg><img src="'+AV+'" alt=""></div>'}
-const errBox=()=>S.err?'<div class="err" role="alert" id="err">'+esc(S.err)+'</div>':'';
-const noteBox=()=>S.note?'<div class="note" id="note">'+esc(S.note)+'</div>':'';
+    # ── http entry point ───────────────────────────────────────────
+    async def handle(self, request: web.Request) -> web.Response:
+        op = request.match_info.get("op", "")
+        try:
+            body = await request.read()
+            self._verify(request, body)
+            try:
+                data = json.loads(body.decode("utf-8") or "{}")
+            except (ValueError, UnicodeDecodeError):
+                raise DashError("Invalid request.")
+            if not isinstance(data, dict):
+                raise DashError("Invalid request.")
+            if op == "ping":
+                return self._json({"ok": True, "bot": str(self.bot.user.id) if self.bot.user else None,
+                                   "ready": self.bot.is_ready(), "guilds": len(self.bot.guilds)})
+            uid = _sid(data.get("user_id"))
+            if uid is None:
+                raise DashError("Missing user.")
+            self._rate(uid, "write" if op == "act" else "verify" if op.startswith("v_") else "read")
+            if not self.bot.is_ready():
+                raise DashError("Homura is still starting up. Try again in a moment.", 503, "starting")
+            handlers = {"guilds": self.op_guilds, "guild": self.op_guild,
+                        "members": self.op_members, "act": self.op_act,
+                        "audit": self.op_audit, "profile": self.op_profile,
+                        "v_info": self.op_v_info, "v_start": self.op_v_start, "v_submit": self.op_v_submit}
+            fn = handlers.get(op)
+            if fn is None:
+                raise DashError("Unknown request.", 404, "not_found")
+            return self._json({"ok": True, **(await fn(data))})
+        except DashError as e:
+            return self._json({"ok": False, "error": e.msg, "code": e.code}, e.status)
+        except Exception:
+            log.exception("dashboard: unexpected error in %s", op)
+            return self._json({"ok": False, "error": "Something went wrong on the bot. Nothing was lost, please try again.",
+                               "code": "server_error"}, 500)
 
-/* ---------- views ---------- */
-function vLoading(){return '<div class="center">'+spinDial()+'<h1>Checking your link…</h1><p class="sub" style="margin:0">One moment.</p></div>'}
-function vBadLink(){return '<div class="center">'+bigIcon("stop")+'<h1>This link isn\'t valid</h1><p class="sub">Ask the server staff for a fresh verification link, or press the verify button in the server again.</p><a class="btn ghost" href="/">Back to Homura</a></div>'}
-function vSetup(){return '<div class="center">'+bigIcon("wait")+'<h1>Not available yet</h1><p class="sub">The website owner hasn\'t finished connecting Discord login. Please try again later.</p><a class="btn ghost" href="/">Back to Homura</a></div>'}
-function vLogin(){
-  const next="/verify.html?g="+GID;
-  return steps(0)+'<h1>Verify your account</h1><p class="sub">Authorize Homura with Discord so it knows which member you are, then pass a quick check. It only takes a few seconds.</p>'
-   +(S.loginErr?'<div class="err" role="alert">'+esc(ERR[S.loginErr]||"Login failed. Please try again.")+'</div>':'')
-   +'<a class="btn block" href="/api/auth/login?next='+encodeURIComponent(next)+'" data-a="connect">'+I.discord+'Authorize with Discord</a>'
-   +'<p class="fine" style="margin:16px 0 0">We only read your name, avatar and server list. Nothing is posted for you.</p>';
-}
-function vError(){return '<div class="center">'+bigIcon("stop")+'<h1>Something went wrong</h1><p class="sub">'+esc(S.err||"Please try again.")+'</p><button type="button" class="btn" data-a="retry">Try again</button></div>'}
-function vInfoState(){
-  const i=S.info,g=guildBox(i.guild);
-  const head=whoBox();
-  if(i.status==="verified")return vDone(i,true);
-  if(i.status==="pending")return steps(1)+g+head+bigIcon("wait")+'<h1 class="center">Request sent</h1><p class="sub center">Staff will review your request. This page updates by itself once you\'re approved, you can also close it.</p><div class="center"><span class="pill">Waiting for staff</span></div>';
-  const msg={
-    not_member:["Join the server first","You are not in <b>"+esc(i.guild.name)+"</b> yet. Join the server, then open this link again."],
-    off:["Verification is off","This server has paused verification. Check back later or ask a moderator."],
-    not_ready:["Not ready yet","This server hasn\'t finished setting up verification. Please tell a moderator."]
-  }[i.status]||["Unavailable","Please try again later."];
-  return steps(1)+g+head+bigIcon("stop")+'<h1 class="center">'+msg[0]+'</h1><p class="sub center">'+msg[1]+'</p>'+(i.status==="not_member"?'<div class="center"><button class="btn ghost" data-a="retry">I joined, check again</button></div>':'');
-}
-function vDone(i,already){
-  const msg=S.doneMsg||"";
-  return steps(3)+guildBox(i.guild)+bigIcon()+'<h1 class="center">'+(already?"You\'re already verified":"You\'re verified")+'</h1>'
-   +'<p class="sub center">'+(msg?rich(msg):"Welcome to <b>"+esc(i.guild.name)+"</b>. The server is unlocked for you.")+'</p>'
-   +'<div class="row"><a class="btn" href="'+esc(i.discordUrl)+'">'+I.discord+'Open Discord</a></div>'
-   +'<p class="fine center" style="margin:16px 0 0">It can take a few seconds for new channels to show up in Discord.</p>';
-}
-function vBlocked(){
-  const i=S.info;
-  return steps(1)+guildBox(i.guild)+whoBox()+bigIcon("wait")+'<h1 class="center">Account too new</h1><p class="sub center">'+esc(S.err)+'</p>';
-}
-function vChallenge(){
-  const i=S.info,c=S.ch,k=c?c.kind:i.kind;
-  let h=steps(1)+guildBox(i.guild)+whoBox()+'<h1>'+esc(i.title)+'</h1><p class="desc">'+rich(i.description)+'</p>'+noteBox()+errBox();
-  const locked=S.lockUntil>Date.now();
-  const wait=!c||locked;
-  const busy=S.busy?'<span class="spin"></span>':'';
-  if(k==="captcha"){
-    h+='<div class="cap"><div class="pic">'+(c&&c.image?'<img id="cimg" alt="Verification code, letters and numbers" draggable="false" src="'+esc(c.image)+'">':'')+'</div><button type="button" class="btn ghost" data-a="newcode" aria-label="Get a new code" title="New code"'+(S.busy?" disabled":"")+'>'+I.refresh+'</button></div>'
-     +'<div class="field"><label class="l vh" for="ans">Code</label><input id="ans" class="code" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12" placeholder="CODE"'+(wait?" disabled":"")+'></div>';
-  }else if(k==="math"){
-    h+='<div class="math" aria-label="Question">'+esc(c?c.prompt:"")+'</div><div class="field"><label class="l vh" for="ans">Answer</label><input id="ans" class="code" style="letter-spacing:.1em" type="text" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="Answer"'+(wait?" disabled":"")+'></div>';
-  }else if(k==="slider"){
-    const W=c?c.w:300,H=c?c.h:150,P=c?c.p:48;
-    h+='<div class="pz" id="pz">'+(c&&c.image?'<img class="bg" alt="Puzzle picture with a gap" draggable="false" src="'+esc(c.image)+'"><img class="pc" id="pc" alt="" draggable="false" src="'+esc(c.piece)+'" style="left:0;top:'+(c.y/H*100)+'%;width:'+(P/W*100)+'%">':'')+'</div>'
-     +'<div class="trk'+(wait?" busy":"")+'" id="trk"><div class="fill" id="fill"></div><div class="hint" id="hint">'+(S.busy?"Checking…":"Slide the piece into the gap")+'</div>'
-     +'<button type="button" class="knob" id="knob" role="slider" aria-label="Slide the puzzle piece into the gap. Use the left and right arrow keys." aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"'+(wait?" disabled":"")+'>'+I.arrow+'</button></div>'
-     +'<div class="center" style="margin:0 0 4px"><button type="button" class="btn ghost sm" data-a="newcode"'+(S.busy?" disabled":"")+'>'+I.refresh+'New puzzle</button></div>';
-  }else if(k==="word"){
-    h+='<div class="field"><label class="l" for="ans">Secret word</label><input id="ans" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="50" placeholder="Type the word"'+(wait?" disabled":"")+'></div>';
-  }else if(k==="question"){
-    h+='<p class="q">'+esc(i.question)+'</p><div class="field"><label class="l vh" for="ans">Your answer</label><input id="ans" type="text" autocomplete="off" maxlength="100" placeholder="Your answer"'+(wait?" disabled":"")+'></div>';
-  }else if(k==="rules"){
-    h+='<div class="rules" tabindex="0" aria-label="Server rules">'+(i.rulesText?rich(i.rulesText):"Read the server rules, then accept them to continue.")+'</div>'
-     +'<label class="agree"><input type="checkbox" id="agree"><span>I have read the rules and I accept them.</span></label>';
-  }
-  const label=k==="manual"?"Request access":k==="rules"?"Accept and continue":k==="button"?"Verify me":"Verify";
-  const need=(k==="button"||k==="manual"||k==="rules");
-  if(k!=="slider")h+='<button type="button" class="btn block" id="go" data-a="submit"'+(wait||S.busy||k==="rules"||(need&&!S.ready)?" disabled":"")+'>'+busy+(locked?"Please wait…":label)+'</button>';
-  if(i.count!=null)h+='<p class="fine center" style="margin:14px 0 0">'+Number(i.count).toLocaleString()+' members verified so far</p>';
-  return h;
-}
 
-function view(){
-  switch(S.phase){
-    case"loading":return vLoading();
-    case"badlink":return vBadLink();
-    case"setup":return vSetup();
-    case"login":return vLogin();
-    case"error":return vError();
-    case"done":return vDone(S.info,false);
-    case"blocked":return vBlocked();
-    case"info":return vInfoState();
-    case"challenge":return vChallenge();
-  }
-  return vLoading();
-}
-function paint(focus){
-  const c=$("#card");c.innerHTML=view();
-  if(S.info&&S.info.guild)document.title="Verify · "+S.info.guild.name;
-  if(focus!==false){const a=$("#ans");if(a&&!a.disabled)try{a.focus({preventScroll:true})}catch(e){}}
-}
-function setErr(msg){
-  S.err=msg||"";
-  const old=$("#err");
-  if(old)old.remove();
-  if(!msg)return;
-  const e=document.createElement("div");e.className="err shake";e.id="err";e.setAttribute("role","alert");e.textContent=msg;
-  const anchor=$("#note")||$(".desc");
-  if(anchor)anchor.after(e);else $("#card").appendChild(e);
-}
+_KEEP_STATE = ("_nonces", "_hits", "_locks", "_user_cache", "_act_last", "_audit_pend", "_am_sync_pending")
 
-/* ---------- flow ---------- */
-function stopPoll(){clearInterval(S.poll);S.poll=0}
-async function boot(){
-  if(!GID){S.phase="badlink";return paint()}
-  paint();
-  let me=null;
-  try{const r=await fetch("/api/me",{credentials:"same-origin",cache:"no-store"});me=await r.json()}catch(e){}
-  if(!me){S.err="Could not reach the server. Check your internet and try again.";S.phase="error";return paint()}
-  S.meInfo=me;S.me=me.loggedIn?me.user:null;
-  if(!me.loginReady||!me.botReady){S.phase="setup";return paint()}
-  if(!S.me){S.phase="login";return paint()}
-  return load();
-}
-async function load(keepNote){
-  stopPoll();S.err="";if(!keepNote)S.note="";S.ch=null;S.phase="loading";paint();
-  const d=await api("info");
-  if(S.phase==="login")return paint();
-  if(!d.ok){
-    if(d.code==="bad_link"){S.phase="badlink";return paint()}
-    if(d.code==="no_guild"){S.phase="error";S.err=d.error;return paint()}
-    S.phase="error";S.err=d.error||"Please try again.";return paint();
-  }
-  S.info=d;
-  if(d.status==="verified"){S.phase="done";S.doneMsg="";return paint()}
-  if(d.status!=="ready"){
-    S.phase="info";paint();
-    if(d.status==="pending")S.poll=setInterval(poll,6000);
-    return;
-  }
-  if(d.accountDaysLeft>0){
-    S.phase="blocked";S.err="Your Discord account is too new for this server. Please try again in "+d.accountDaysLeft+" day"+(d.accountDaysLeft===1?"":"s")+".";
-    return paint();
-  }
-  return begin();
-}
-async function poll(){
-  if(document.hidden||S.phase!=="info")return;
-  const d=await api("info");
-  if(d.ok&&d.status!==S.info.status){S.info=d;if(d.status==="verified"){stopPoll();S.phase="done";S.doneMsg="";paint()}else if(d.status!=="pending"){stopPoll();S.note="Your request was not approved. You can send a new one.";load(true)}}
-}
-async function begin(){
-  S.phase="challenge";S.ch=null;S.ready=0;paint();
-  const d=await api("start");
-  if(S.phase==="login")return paint();
-  if(!d.ok){
-    if(d.code==="already"){return load()}
-    if(d.code==="paused"){S.err=d.error;const m=/(\d+) seconds/.exec(d.error||"");startLockTimer(m?Math.min(120,+m[1]):60)}
-    else if(d.code==="too_new"){S.phase="blocked";S.err=d.error;return paint()}
-    else if(["not_member","off","not_ready","pending"].includes(d.code)){return load()}
-    else S.err=d.error||"Could not start the check. Please try again.";
-    paint();return;
-  }
-  setChallenge(d.challenge);
-  paint();
-}
-function setChallenge(c){
-  S.ch=c;S.ready=0;
-  clearTimeout(S.tick);
-  if(c&&c.minWait){S.tick=setTimeout(()=>{S.ready=1;const g=$("#go");if(g&&!S.busy&&!(S.lockUntil>Date.now())){const ag=$("#agree");if(!ag||ag.checked)g.disabled=false}},Math.round(c.minWait*1000)+150)}
-  else S.ready=1;
-}
-function startLockTimer(sec){
-  S.lockUntil=Date.now()+sec*1000;
-  clearInterval(S.lockT);
-  S.lockT=setInterval(()=>{
-    if(S.lockUntil<=Date.now()){clearInterval(S.lockT);S.err="";S.note="";begin();return}
-    const left=Math.ceil((S.lockUntil-Date.now())/1000);
-    const n=$("#err");if(n)n.textContent="Too many wrong answers. Try again in "+left+" second"+(left===1?"":"s")+".";
-  },500);
-}
-async function submit(){
-  if(S.busy||!S.ch||S.lockUntil>Date.now())return;
-  const k=S.ch.kind;let answer="";
-  if(k==="rules"){if(!$("#agree")||!$("#agree").checked){setErr("Tick the box to accept the rules first.");return}answer="accept"}
-  else if(k==="button"||k==="manual")answer="ok";
-  else if(k==="slider"){if(!S.slide)return;answer=S.slide.x+"|"+S.slide.ms+"|"+S.slide.moves;S.slide=null}
-  else{answer=(($("#ans")||{}).value||"").trim();if(!answer){setErr("Type your answer first.");const a=$("#ans");if(a)a.focus();return}}
-  S.busy=true;S.err="";const go=$("#go");if(go){go.disabled=true;go.innerHTML='<span class="spin"></span>Checking…'}
-  const hint=$("#hint");if(hint)hint.textContent="Checking…";const tk=$("#trk");if(tk)tk.classList.add("busy");
-  const d=await api("submit",{cid:S.ch.cid,answer});
-  S.busy=false;
-  if(S.phase==="login")return paint();
-  if(!d.ok){
-    if(d.code==="expired"){S.note="That check expired, so here is a fresh one.";return begin()}
-    if(d.code==="too_fast"){await sleep(1200);return submit()}
-    if(["already","off","not_ready","not_member","pending"].includes(d.code))return load();
-    if(d.code==="too_new"){S.phase="blocked";S.err=d.error;return paint()}
-    S.err=d.error||"That did not work. Please try again.";paint();return;
-  }
-  if(d.result==="verified"){S.phase="done";S.doneMsg=d.message||"";S.note="";return paint()}
-  if(d.result==="pending"){S.info.status="pending";S.phase="info";paint();stopPoll();S.poll=setInterval(poll,6000);return}
-  if(d.result==="locked"){S.note="";S.err=d.message;paint();startLockTimer(60);return}
-  if(d.result==="wrong"){
-    S.note="";S.err=d.message+(d.left?" "+d.left+" "+(d.left===1?"try":"tries")+" left.":"");
-    if(d.challenge){setChallenge(d.challenge)}
-    paint();const e=$("#err");if(e)e.classList.add("shake");const pz=$("#pz");if(pz)pz.classList.add("shake");return;
-  }
-  S.err="Unexpected answer from the server. Please try again.";paint();
-}
 
-document.addEventListener("click",async e=>{
-  const t=e.target.closest("[data-a]");if(!t)return;
-  const a=t.dataset.a;
-  if(a==="connect"){
-    try{localStorage.setItem("hm_vnext",JSON.stringify({u:"/verify.html?g="+GID,t:Date.now()}))}catch(x){}
-    t.classList.add("loading");return
-  }
-  if(a==="submit"){e.preventDefault();return submit()}
-  if(a==="retry")return boot();
-  if(a==="newcode"){
-    if(S.busy)return;S.busy=true;paint(false);
-    const d=await api("start");S.busy=false;
-    if(!d.ok){S.err=d.error||"Could not get a new code.";return paint()}
-    S.err="";S.note="";setChallenge(d.challenge);return paint();
-  }
-  if(a==="logout"){
-    try{await fetch("/api/auth/logout",{method:"POST",credentials:"same-origin",headers:{"X-Requested-With":"homura-verify"}})}catch(x){}
-    stopPoll();S.me=null;S.info=null;S.phase="login";return paint();
-  }
-});
-/* ---- slide to verify ---- */
-const DR={on:false,x0:0,t0:0,moves:0,frac:0,max:1};
-function slideTo(f){
-  const k=$("#knob"),trk=$("#trk");if(!k||!trk||!S.ch)return;
-  f=Math.max(0,Math.min(1,f));DR.frac=f;
-  const max=trk.clientWidth-k.offsetWidth+2,px=f*max;
-  k.style.transform="translateX("+px+"px)";
-  const fill=$("#fill");if(fill)fill.style.width=(px+k.offsetWidth/2)+"px";
-  const hint=$("#hint");if(hint)hint.style.opacity=f>.04?"0":"1";
-  k.setAttribute("aria-valuenow",String(Math.round(f*100)));
-  const pc=$("#pc");if(pc)pc.style.left=(f*(S.ch.w-S.ch.p)/S.ch.w*100)+"%";
-}
-function slideDone(){
-  if(!S.ch||S.ch.kind!=="slider")return;
-  S.slide={x:Math.round(DR.frac*(S.ch.w-S.ch.p)),ms:Math.max(1,Date.now()-DR.t0),moves:DR.moves};
-  submit();
-}
-document.addEventListener("pointerdown",e=>{
-  const k=e.target.closest&&e.target.closest("#knob");
-  if(!k||k.disabled||S.busy||!S.ch||S.ch.kind!=="slider"||S.lockUntil>Date.now())return;
-  const trk=$("#trk");
-  DR.on=true;DR.x0=e.clientX;DR.t0=Date.now();DR.moves=0;DR.frac=0;DR.max=Math.max(1,trk.clientWidth-k.offsetWidth+2);
-  try{k.setPointerCapture(e.pointerId)}catch(_){}
-  e.preventDefault();
-});
-document.addEventListener("pointermove",e=>{
-  if(!DR.on)return;
-  DR.moves++;slideTo((e.clientX-DR.x0)/DR.max);
-});
-function endDrag(){
-  if(!DR.on)return;DR.on=false;
-  if(DR.moves<1){slideTo(0);return}
-  slideDone();
-}
-document.addEventListener("pointerup",endDrag);
-document.addEventListener("pointercancel",()=>{if(DR.on){DR.on=false;slideTo(0)}});
-document.addEventListener("keydown",e=>{
-  if(!e.target||e.target.id!=="knob"||S.busy||!S.ch||S.ch.kind!=="slider")return;
-  if(e.key==="ArrowRight"||e.key==="ArrowLeft"){
-    e.preventDefault();
-    if(!DR.t0||DR.kbd!==S.ch.cid){DR.t0=Date.now();DR.moves=0;DR.frac=0;DR.kbd=S.ch.cid}
-    DR.moves++;slideTo(DR.frac+(e.key==="ArrowRight"?.02:-.02));
-  }else if(e.key==="Enter"||e.key===" "){e.preventDefault();if(DR.moves>0)slideDone()}
-});
-document.addEventListener("change",e=>{
-  if(e.target&&e.target.id==="agree"){const g=$("#go");if(g)g.disabled=!(e.target.checked&&S.ready&&!S.busy)}
-});
-document.addEventListener("keydown",e=>{
-  if(e.key==="Enter"&&e.target&&e.target.id==="ans"){e.preventDefault();submit()}
-});
-window.addEventListener("pageshow",e=>{if(e.persisted)boot()});
-boot();
-})();
-</script>
-</body>
-</html>
+def ensure_api(bot) -> DashboardAPI:
+    """Create the API object once. The web route always looks it up on the bot, so it can be swapped."""
+    api = getattr(bot, "dashboard_api", None)
+    if api is None:
+        api = DashboardAPI(bot)
+        bot.dashboard_api = api
+        if SECRET:
+            print("  [dashboard_api] ready (POST /api/dash/*)")
+        else:
+            print("  [dashboard_api] DASHBOARD_SECRET is not set, the dashboard is OFF")
+    return api
+
+
+def reload_api(bot) -> DashboardAPI:
+    """Pick up new code for this file without restarting the bot. Keeps replay, rate and cooldown state."""
+    import importlib
+    old = getattr(bot, "dashboard_api", None)
+    mod = importlib.reload(sys.modules[__name__])
+    new = mod.DashboardAPI(bot)
+    if old is not None:
+        for name in _KEEP_STATE:
+            if name in old.__dict__:
+                new.__dict__[name] = old.__dict__[name]
+    bot.dashboard_api = new
+    print("  [dashboard_api] reloaded")
+    return new
+
+
+def register_routes(app: web.Application, bot) -> DashboardAPI:
+    """Called by cogs/stats_api.py when it builds its web app."""
+    api = DashboardAPI(bot)
+    app.router.add_post("/api/dash/{op}", api.handle)
+    bot.dashboard_api = api
+    if SECRET:
+        print("  [dashboard_api] routes ready (POST /api/dash/*)")
+    else:
+        print("  [dashboard_api] DASHBOARD_SECRET is not set, the dashboard is OFF")
+    return api
+
+
+async def setup(bot):
+    """Nothing to load: the routes are attached by stats_api. Present only so loading this file as a cog never fails."""
+    return None
