@@ -9,10 +9,13 @@ document.addEventListener("keydown",function(e){var k=(e.key||"").toLowerCase();
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#07050d">
-<title>Homura Dashboard</title>
-<meta name="description" content="Homura: antinuke, antiraid, backup, automod and more for your Discord server.">
-<meta property="og:type" content="website"><meta property="og:title" content="Homura Dashboard"><meta property="og:description" content="Homura: antinuke, antiraid, backup, automod and more for your Discord server.">
-<meta name="twitter:card" content="summary"><meta name="twitter:title" content="Homura Dashboard"><meta name="twitter:description" content="Antinuke, antiraid, backup, automod and more for your Discord server.">
+<title>Homura | Discord security and server bot</title>
+<meta name="description" content="Homura stops raids and nukes, moderates chat, runs tickets and giveaways, and plays music. Antinuke, anti-raid, automod, backup and more for your Discord server.">
+<link rel="canonical" href="https://homuraa.vercel.app/">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Homura"><meta property="og:title" content="Homura | Discord security and server bot"><meta property="og:description" content="Homura stops raids and nukes, moderates chat, runs tickets and giveaways, and plays music. Antinuke, anti-raid, automod, backup and more for your Discord server."><meta property="og:url" content="https://homuraa.vercel.app/"><meta property="og:image" content="https://homuraa.vercel.app/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Homura, a Discord security and server bot">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Homura | Discord security and server bot"><meta name="twitter:description" content="Homura stops raids and nukes, moderates chat, runs tickets and giveaways, and plays music. Antinuke, anti-raid, automod, backup and more for your Discord server."><meta name="twitter:image" content="https://homuraa.vercel.app/og.png">
+<link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icon-192.png">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Homura", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Discord", "description": "Homura stops raids and nukes, moderates chat, runs tickets and giveaways, and plays music. Antinuke, anti-raid, automod, backup and more for your Discord server.", "url": "https://homuraa.vercel.app/", "image": "https://homuraa.vercel.app/og.png", "offers": [{"@type": "Offer", "name": "Free", "price": "0", "priceCurrency": "PHP"}, {"@type": "Offer", "name": "Premium 1 Month", "price": "49", "priceCurrency": "PHP"}, {"@type": "Offer", "name": "Premium Lifetime", "price": "139", "priceCurrency": "PHP"}]}</script>
 <link rel="icon" href="data:image/jpeg;base64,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">
 <script>
 document.documentElement.classList.add("js");try{var _f=JSON.parse(localStorage.getItem("hom_fx")||"{}");if(_f.a===0||(_f.a===undefined&&matchMedia("(prefers-reduced-motion:reduce)").matches))document.documentElement.classList.add("fx-off")}catch(e){}
@@ -646,6 +649,15 @@ html.fx-off #petals,html.fx-off #trail,html.fx-off #bgFx,html.fx-off #gPetals,ht
 .powered:hover{transform:translateY(-3px);color:#fff;border-color:var(--accent-2);box-shadow:0 18px 40px -14px rgba(192,38,211,.9)}
 .foot-in{justify-content:space-between}.foot-in .powered{flex:0 0 auto;margin-left:auto;margin-right:auto}
 @media (max-width:640px){.sm-row{grid-template-columns:62px minmax(0,1fr) 40px}.tap{padding:15px 28px}}
+.cl{list-style:none;margin:0;padding:0;display:grid;gap:14px}
+.cl li{display:grid;grid-template-columns:136px 1fr;gap:18px;padding:18px 22px;border:1px solid var(--glass-line,var(--line));border-radius:18px;background:linear-gradient(135deg,var(--glass-a,rgba(255,255,255,.06)),var(--glass-b,rgba(255,255,255,.02)));-webkit-backdrop-filter:var(--glass-blur,none);backdrop-filter:var(--glass-blur,none);transition:border-color .3s,transform .3s var(--ease)}
+.cl li:hover{border-color:rgba(167,139,250,.38);transform:translateY(-2px)}
+.cl time{color:var(--dim);font:500 13px var(--f-mono);padding-top:4px}
+.cl h3{font-size:18px;margin:0 0 5px;line-height:1.25}.cl p{color:var(--muted);margin:0}
+.cl .tg{display:inline-block;font:700 11px var(--f-body);letter-spacing:.08em;text-transform:uppercase;padding:3px 9px;border-radius:999px;margin-right:10px;vertical-align:2px;border:1px solid}
+.cl .tg.new{color:var(--good);border-color:rgba(52,211,153,.38);background:rgba(52,211,153,.08)}
+.cl .tg.imp{color:var(--accent-2);border-color:rgba(183,156,255,.42);background:rgba(139,92,246,.12)}
+@media (max-width:640px){.cl li{grid-template-columns:1fr;gap:6px;padding:16px 18px}}
 </style>
 <noscript><style>
 #gate{display:none!important}
@@ -1060,6 +1072,7 @@ setTimeout(done,3500)})();
       <a href="#commands">Commands</a>
       <a class="pl" href="#premium">Premium</a>
       <a href="#partners">Partners</a>
+      <a href="#updates">Updates</a>
       <a href="#docs">Docs</a>
       <a href="#developer">Developer</a>
       <a href="#support">Support</a>
@@ -1304,6 +1317,25 @@ setTimeout(done,3500)})();
 
 
 
+<section class="sec" id="premium-faq" style="padding-top:0">
+  <div class="wrap">
+    <header class="sec-head"><div>
+      <p class="eyebrow">Premium questions</p>
+      <h2>Before you buy</h2>
+      <p class="lede">Short answers to what people ask most. Anything else, send me a DM and ask before you pay.</p>
+    </div></header>
+    <div class="faq">
+      <details><summary>How do I buy Premium?</summary><p>Use any DM button on this page and tell me your plan, Lifetime or 1 Month, and your server. I send the payment details in the DM and turn Premium on for you. Nothing is charged on this website.</p></details>
+      <details><summary>What is the difference between Lifetime and 1 Month?</summary><p>Both have the same Premium features and No-prefix. Lifetime is ₱139, paid once, with no renewals. 1 Month is ₱49 and you renew whenever you like.</p></details>
+      <details><summary>What do I get without Premium?</summary><p>Antinuke and Automod work on every server, with 80% security. Premium adds Antiraid, LinkScan, server backup, the music player with 24/7 and karaoke, Custom Bot, Name Style, and 99% security.</p></details>
+      <details><summary>How long does No-prefix last?</summary><p>As long as your plan. Lifetime gives Lifetime No-prefix and 1 Month gives No-prefix for 1 month. Run <code class="cmd">np help</code> to see how it works.</p></details>
+      <details><summary>Does Custom Bot change Homura everywhere?</summary><p>No. The name, avatar, banner and bio only change inside your own server, not anywhere else.</p></details>
+      <details><summary>How do I check that Premium is active?</summary><p>Run <code class="cmd">premium</code> in your server. It shows what is turned on for it.</p></details>
+      <details><summary>Can I ask about refunds or moving Premium to another server?</summary><p>Payment questions are handled in the DM, so ask before you pay and you will get a clear answer there.</p></details>
+    </div>
+  </div>
+</section>
+
 <section class="sec" id="partners">
   <div class="wrap">
     <header class="sec-head"><div>
@@ -1332,6 +1364,23 @@ setTimeout(done,3500)})();
         <div class="cta" style="margin:0"><a class="btn" href="#preview" data-pv="affiliate">Try it in the preview</a><a class="btn ghost" href="#commands">See the commands</a></div>
       </div>
     </div>
+  </div>
+</section>
+
+<section class="sec" id="updates">
+  <div class="wrap">
+    <header class="sec-head"><div>
+      <p class="eyebrow">What’s new</p>
+      <h2>Latest updates</h2>
+      <p class="lede">What changed in Homura and on this website, newest first.</p>
+    </div></header>
+    <!-- To add an update: copy one <li> and put it at the top. Tags: tg new, tg imp -->
+    <ol class="cl">
+      <li><time datetime="2026-12-14">Dec 14, 2026</time><div><h3><span class="tg new">New</span>Security Score in the dashboard</h3><p>Pick a server and see a score out of 100, with a short list of what to fix first and a button that opens the right tab.</p></div></li>
+      <li><time datetime="2026-12-14">Dec 14, 2026</time><div><h3><span class="tg new">New</span>Server tab in the dashboard</h3><p>Turn on the welcome message, leveling and server logs, and pick their channels, without typing a command.</p></div></li>
+      <li><time datetime="2026-12-14">Dec 14, 2026</time><div><h3><span class="tg imp">Improved</span>Purge commands</h3><p>New cards with a live progress bar that show who purged and how many messages were deleted. Purges are paced to stay under Discord’s limits, and a cooldown stops spam.</p></div></li>
+      <li><time datetime="2026-12-14">Dec 14, 2026</time><div><h3><span class="tg imp">Improved</span>Better link previews</h3><p>Sharing Homura in Discord now shows a proper preview image, and the site can be installed as an app on your phone.</p></div></li>
+    </ol>
   </div>
 </section>
 
@@ -1588,6 +1637,7 @@ setTimeout(done,3500)})();
       <a href="#commands">Commands</a>
       <a href="#premium">Premium</a>
       <a href="#partners">Partners</a>
+      <a href="#updates">Updates</a>
       <a href="#docs">Docs</a>
       <a href="#developer">Developer</a>
       <a href="/dashboard.html">Dashboard</a>
