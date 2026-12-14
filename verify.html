@@ -1,1284 +1,347 @@
-"""
-cogs/dashboard_api.py  -  backend for the Homura website dashboard ("Connect Discord").
+<!doctype html>
+<html lang="en">
+<head>
+<script id="hm-guard">(function(){var h=location.hostname,ok=["","localhost","127.0.0.1"];if(!(ok.indexOf(h)>-1||h==="homuraa.vercel.app")||top!==self){try{document.documentElement.innerHTML=""}catch(e){}try{top.location.replace("about:blank")}catch(e){}return}
+var b=function(e){e.preventDefault();e.stopPropagation()},t=function(e){var n=e.target&&e.target.tagName;return n==="INPUT"||n==="TEXTAREA"||n==="SELECT"};
+document.addEventListener("contextmenu",function(e){if(!t(e))b(e)});
+document.addEventListener("keydown",function(e){var k=(e.key||"").toLowerCase();if(e.keyCode===123||(e.ctrlKey||e.metaKey)&&(k==="u"||k==="s"||(e.shiftKey&&(k==="i"||k==="j"||k==="c"))))b(e)},true)})();</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#06040c">
+<meta name="robots" content="noindex">
+<title>Verify · Homura</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=JetBrains+Mono:wght@400;500&family=Manrope:wght@400..700&display=swap" rel="stylesheet">
+<style>
+:root{
+--bg:#06040c;--surface:#0e0a1e;--surface-2:#151030;--surface-3:#1e1744;
+--line:#2a1f52;--line-soft:#1a1335;
+--text:#efeafd;--muted:#bab2d8;--dim:#8a81aa;
+--accent:#8b5cf6;--accent-2:#b79cff;--rose:#f0abfc;
+--good:#34d399;--warn:#fbbf24;--bad:#fb7185;
+--ease:cubic-bezier(.22,.9,.28,1);
+--f-display:"Bricolage Grotesque","Segoe UI",system-ui,sans-serif;
+--f-body:"Manrope","Segoe UI",system-ui,sans-serif;
+--f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scrollbar-color:#2a1f52 transparent}
+body{margin:0;background:var(--bg);color:var(--text);font:400 15px/1.6 var(--f-body);min-height:100vh;-webkit-font-smoothing:antialiased;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+background:
+radial-gradient(900px 520px at 78% -8%,rgba(124,58,237,.34),transparent 62%),
+radial-gradient(700px 480px at -6% 38%,rgba(192,38,211,.14),transparent 60%),
+radial-gradient(800px 600px at 60% 112%,rgba(79,70,229,.16),transparent 62%),
+var(--bg)}
+a{color:var(--accent-2);text-decoration:none}a:hover{color:#fff}
+button,input{font:inherit;color:inherit}
+.wrap{max-width:480px;margin:0 auto;padding:0 20px}
+::selection{background:rgba(139,92,246,.45)}
+.top{position:sticky;top:0;z-index:30;background:rgba(6,4,12,.72);-webkit-backdrop-filter:blur(16px) saturate(1.3);backdrop-filter:blur(16px) saturate(1.3);border-bottom:1px solid var(--line-soft)}
+.top .wrap{max-width:720px;display:flex;align-items:center;gap:14px;height:62px}
+.brand{font:700 19px var(--f-display);color:var(--text);display:flex;align-items:center;gap:10px;letter-spacing:-.01em}
+.brand:hover{color:#fff}
+.brand-ico{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;font:800 15px var(--f-display);color:#fff;background:linear-gradient(135deg,#8b5cf6,#c026d3);box-shadow:0 0 0 2px rgba(139,92,246,.5),0 6px 18px -6px rgba(139,92,246,.9)}
+main{padding:40px 0 48px;display:flex;flex-direction:column;align-items:center}
+h1{font:700 clamp(23px,5vw,28px)/1.2 var(--f-display);margin:0 0 8px;letter-spacing:-.02em}
+.sub{color:var(--muted);margin:0 0 4px}
+.fine{color:var(--dim);font-size:13px}
+code{font-family:var(--f-mono);background:var(--surface-2);border:1px solid var(--line-soft);padding:1px 7px;border-radius:7px;font-size:.88em;color:var(--accent-2)}
+.card{width:100%;background:linear-gradient(180deg,rgba(255,255,255,.028),rgba(255,255,255,0) 60%),var(--surface);border:1px solid var(--line-soft);border-radius:20px;padding:26px;box-shadow:inset 0 1px 0 rgba(255,255,255,.04),0 18px 40px -26px rgba(0,0,0,.9);text-align:center}
+.center{display:flex;flex-direction:column;align-items:center;text-align:center;width:100%}
+.dial{position:relative;width:var(--d,88px);aspect-ratio:1;flex:none;margin:0 auto 18px}
+.dial::before{content:"";position:absolute;inset:8%;border-radius:50%;background:radial-gradient(closest-side,rgba(139,92,246,.6),transparent 72%);filter:blur(16px);animation:breathe 5s ease-in-out infinite}
+.dial svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.dial .d-base{fill:none;stroke:rgba(255,255,255,.08);stroke-width:2}
+.dial .d-arc{fill:none;stroke-width:3;stroke-linecap:round;stroke-dasharray:140 400;transform-box:view-box;transform-origin:50% 50%;animation:spin 2.1s linear infinite;filter:drop-shadow(0 0 5px rgba(192,132,252,.9))}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes breathe{0%,100%{opacity:.75;transform:scale(.96)}50%{opacity:1;transform:scale(1.06)}}
+.ghead{display:flex;align-items:center;gap:14px;margin-bottom:18px;text-align:left}
+.ico{width:52px;height:52px;border-radius:16px;background:linear-gradient(135deg,var(--surface-3),var(--surface-2));border:1px solid var(--line);display:grid;place-items:center;font:700 17px var(--f-display);color:var(--accent-2);overflow:hidden;flex:none}
+.ico img{width:100%;height:100%;object-fit:cover}
+.ghead .t b{display:block;font:700 17px var(--f-display);overflow-wrap:anywhere}
+.ghead .t span{color:var(--dim);font-size:13px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;width:100%;border:1px solid transparent;border-radius:13px;padding:13px 20px;font-weight:700;cursor:pointer;text-decoration:none;color:#fff;background:linear-gradient(135deg,#8b5cf6,#7c3aed 55%,#a21caf);background-size:140% 100%;box-shadow:0 10px 28px -10px rgba(124,58,237,.9),inset 0 1px 0 rgba(255,255,255,.22);transition:transform .2s var(--ease),box-shadow .2s var(--ease),background-position .4s var(--ease),opacity .2s;position:relative}
+.btn:hover{color:#fff;background-position:100% 0;transform:translateY(-1px)}
+.btn:active{transform:translateY(0) scale(.98)}
+.btn svg{width:18px;height:18px;flex:none}
+.btn.ghost{background:rgba(255,255,255,.02);border-color:var(--line);box-shadow:none;color:var(--text)}
+.btn.ghost:hover{border-color:var(--accent);background:rgba(139,92,246,.1)}
+.btn[disabled]{opacity:.45;cursor:not-allowed;transform:none;box-shadow:none}
+.btn.busy{color:transparent}
+.btn.busy::after{content:"";position:absolute;width:18px;height:18px;border-radius:50%;border:2.5px solid rgba(255,255,255,.4);border-top-color:#fff;animation:spin .7s linear infinite}
+.banner{border-radius:14px;padding:12px 15px;margin:0 0 16px;border:1px solid var(--line-soft);background:var(--surface-2);color:var(--muted);font-size:13.5px;text-align:left}
+.banner.warn{border-color:rgba(251,191,36,.32);color:#fcd34d;background:rgba(251,191,36,.06)}
+.banner.bad{border-color:rgba(251,113,133,.35);color:#fda4af;background:rgba(251,113,133,.07)}
+input[type=text]{width:100%;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:13px 14px;text-align:center;font:600 16px var(--f-mono);letter-spacing:.04em;transition:border-color .2s,box-shadow .2s;margin-bottom:14px}
+input[type=text]:focus{outline:0;border-color:var(--accent);box-shadow:0 0 0 3px rgba(139,92,246,.25)}
+.rulesbox{max-height:220px;overflow-y:auto;text-align:left;background:var(--surface-2);border:1px solid var(--line-soft);border-radius:14px;padding:14px 16px;margin-bottom:14px;font-size:14px;color:var(--muted);white-space:pre-wrap}
+.check{display:flex;align-items:center;gap:10px;text-align:left;margin-bottom:16px;cursor:pointer;user-select:none;font-weight:600;font-size:14px}
+.check input{width:19px;height:19px;flex:none;accent-color:var(--accent)}
+.capimg{width:100%;max-width:244px;border-radius:12px;margin:0 auto 14px;display:block}
+.prompt{font:700 22px var(--f-display);margin:0 0 16px;letter-spacing:-.01em}
+.sliderWrap{margin:0 0 4px}
+.sliderImg{position:relative;width:100%;max-width:300px;margin:0 auto;border-radius:12px;overflow:hidden;box-shadow:0 10px 26px -14px #000}
+.sliderImg img{position:absolute;pointer-events:none}
+.sliderImg img:first-child{top:0;left:0}
+.sliderTrack{position:relative;width:100%;max-width:300px;height:46px;margin:12px auto 0;background:var(--surface-2);border:1px solid var(--line-soft);border-radius:13px}
+.sliderFill{position:absolute;top:0;bottom:0;left:0;border-radius:13px 0 0 13px;background:linear-gradient(135deg,rgba(139,92,246,.35),rgba(192,38,211,.3));pointer-events:none}
+.sliderHandle{position:absolute;top:2px;left:2px;border-radius:11px;background:linear-gradient(135deg,#8b5cf6,#7c3aed);display:grid;place-items:center;color:#fff;cursor:grab;box-shadow:0 6px 16px -6px rgba(139,92,246,.9);touch-action:none}
+.sliderHandle:active{cursor:grabbing}
+.sliderHandle svg{width:18px;height:18px}
+.sliderHint{text-align:center;color:var(--dim);font-size:12.5px;margin-top:8px}
+.counter{color:var(--dim);font-size:13px;margin-top:14px}
+.counter b{color:var(--accent-2)}
+@media (max-width:420px){.card{padding:20px}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap"><a class="brand" href="/"><span class="brand-ico">H</span>Homura</a></div></header>
+<main class="wrap"><div id="app" class="center"></div></main>
+<script>
+const $=s=>document.querySelector(s);
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function md(s){return esc(s).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>")}
+function safeImg(u){return typeof u==="string"&&/^(https:\/\/|data:image\/)/.test(u)}
+const I={
+ discord:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M19.6 5.3A16.5 16.5 0 0015.5 4l-.2.4c1.5.4 2.2 1 3 1.6a11.4 11.4 0 00-9.6-.1c.8-.7 1.7-1.3 3.2-1.7L11.7 4a16.4 16.4 0 00-4.1 1.3C5 9.2 4.3 13 4.6 16.7a16.6 16.6 0 005 2.5l1-1.7a10.7 10.7 0 01-1.7-.8l.4-.3c3.3 1.5 6.8 1.5 10 0l.4.3c-.5.3-1.1.6-1.7.8l1 1.7a16.6 16.6 0 005-2.5c.4-4.3-.7-8-2.7-11.4zM9.3 14.5c-1 0-1.8-.9-1.8-2s.8-2 1.8-2 1.8.9 1.8 2-.8 2-1.8 2zm5.4 0c-1 0-1.8-.9-1.8-2s.8-2 1.8-2 1.8.9 1.8 2-.8 2-1.8 2z"/></svg>',
+ drag:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6l-4 6 4 6M16 6l4 6-4 6"/></svg>',
+ check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'
+};
+function dial(size){
+ return '<div class="dial" style="--d:'+size+'px"><svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="dg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b79cff"/><stop offset="1" stop-color="#f0abfc"/></linearGradient></defs>'
+  +'<circle class="d-base" cx="50" cy="50" r="42"/><circle class="d-arc" cx="50" cy="50" r="42" stroke="url(#dg)"/></svg></div>';
+}
+function srvIcon(g){return '<span class="ico">'+(safeImg(g.icon)?'<img alt="" src="'+esc(g.icon)+'">':esc(String(g.name||"?").slice(0,2).toUpperCase()))+'</span>'}
 
-HOW IT FITS TOGETHER
-    Browser  ->  Vercel (/api/dash, checks the Discord login)  ->  this file (on the bot)
+const GID=(()=>{const v=new URLSearchParams(location.search).get("g")||"";return /^\d{15,21}$/.test(v)?v:null})();
+const LOGIN_ERR={not_configured:"The login is not set up on this website yet.",denied:"You cancelled the Discord login.",state:"The login expired. Please try again.",token:"Discord did not accept the login. Please try again.",discord:"Could not read your Discord account. Please try again.",failed:"Something went wrong while logging in. Please try again."};
 
-    * The website NEVER talks to the database. Vercel signs every request with the shared
-      secret DASHBOARD_SECRET and tells this file which Discord user is asking.
-    * THIS FILE re-checks the user against the real server before it does anything, so even a
-      hacked website could not give someone power in a server they do not own.
-    * It reuses the same code the Discord commands use (antinuke_core / antiraid), so the
-      dashboard and the commands always agree.
+const S={phase:"boot",me:null,info:null,challenge:null,busy:false,loginErr:null,err:null,challengeErr:null};
 
-WHO CAN DO WHAT (same rules as the commands, never looser)
-    owner   server owner                 -> everything, including extra owners and Anti-Raid settings
-    extra   antinuke extra owner         -> Antinuke, whitelist, raid mode
-    admin   Administrator / Manage Server -> can OPEN the server and look, but cannot change anything
-    (anyone else does not even see the server)
-    Bot owners get NO automatic access, unless you set DASHBOARD_BOT_OWNER_ACCESS=1 in the .env.
-
-VERIFICATION (cogs/verification.py)
-    Members verify on the website: ops v_info / v_start / v_submit. Anyone logged in with Discord may call
-    them, but only for THEIR OWN account (the user id comes from the signed login) and only while they are
-    inside that server. Server settings (vf.* actions) can be changed by owner, extra owner and admins
-    (Administrator / Manage Server), the same people who can run /verify in Discord.
-
-SETUP
-    .env on the bot:   DASHBOARD_SECRET=<a long random string, the same one you put on Vercel>
-    No secret = the dashboard is OFF (every request is refused).
-    The routes are added to the stats server (cogs/stats_api.py) so no new port is needed.
-"""
-
-from __future__ import annotations
-
-import asyncio
-import hashlib
-import hmac
-import json
-import logging
-import os
-import re
-import sys
-import time
-from collections import defaultdict, deque
-from typing import Any, Dict, List, Optional, Tuple
-
-import discord
-from aiohttp import web
-
-log = logging.getLogger("homura.dashboard")
-
-SECRET = os.getenv("DASHBOARD_SECRET", "").strip()
-BOT_OWNER_ACCESS = os.getenv("DASHBOARD_BOT_OWNER_ACCESS", "0").strip() == "1"
-
-MAX_SKEW_SECONDS = 120          # allowed clock difference between Vercel and the bot
-NONCE_TTL = 300                 # a signed request can only be used once within this time
-RATE_READ = (90, 60)            # 90 reads  per 60 s per user
-RATE_WRITE = (40, 60)           # 40 writes per 60 s per user
-RATE_VERIFY = (40, 60)          # 40 member verification calls per 60 s per user
-MAX_HINT_GUILDS = 150
-MAX_WL_USERS = 100
-MAX_WL_ROLES = 50
-MAX_EXTRA_OWNERS = 25
-
-SNOWFLAKE = re.compile(r"^\d{15,21}$")
-
-
-def _sid(v: Any) -> Optional[int]:
-    """Discord id (string or int) -> int, or None when it is not a valid id."""
-    s = str(v).strip() if v is not None else ""
-    return int(s) if SNOWFLAKE.fullmatch(s) else None
-
-
-class DashError(Exception):
-    def __init__(self, msg: str, status: int = 400, code: str = "bad_request") -> None:
-        super().__init__(msg)
-        self.msg, self.status, self.code = msg, status, code
-
-
-# ═══════════════════════════════════════════════════════════════════
-#  The API
-# ═══════════════════════════════════════════════════════════════════
-AUDIT_DB = "db/dashboard_audit.db"
-
-# One-click setups. "all" means every AutoMod module.
-PRESETS = {
-    "basic": {"automod": ["Anti Spam", "Anti Invites", "Anti Mass Mention", "Anti NSFW Link", "Blacklist Word"],
-              "punish": "Auto Mute", "an_punish": "kick"},
-    "strict": {"automod": "all", "punish": "Kick", "an_punish": "ban"},
+async function api(op,extra){
+ try{
+  const r=await fetch("/api/verify",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","X-Requested-With":"homura-verify"},body:JSON.stringify(Object.assign({op,guild_id:GID},extra||{}))});
+  let d=null;try{d=await r.json()}catch(e){}
+  if(!d)d={ok:false,error:"The server sent an unreadable answer."};
+  d._status=r.status;return d;
+ }catch(e){return{ok:false,error:"No connection. Check your internet and try again.",code:"network",_status:0}}
 }
 
-# Turning these OFF needs an explicit confirm from the dashboard, enforced here too.
-DANGEROUS_OFF = {"an.toggle", "an.module", "ar.toggle", "ar.module", "am.toggle", "am.filter"}
-AUDIT_KEEP = 500
-ACT_COOLDOWN = 0.8          # min seconds between two changes by the same person in the same server
-AM_SYNC_DELAY = 2.5        # AutoMod rules sync once per burst of changes, not once per click
-AUDIT_BATCH_DELAY = 3.0    # audit messages to the log channel are sent as one batch
-
-
-class DashboardAPI:
-    def __init__(self, bot) -> None:
-        self.bot = bot
-        self._nonces: Dict[str, float] = {}
-        self._hits: Dict[Tuple[int, str], deque] = defaultdict(deque)
-        self._locks: Dict[int, asyncio.Lock] = {}
-
-    # ── security ───────────────────────────────────────────────────
-    def _verify(self, request: web.Request, body: bytes) -> None:
-        if not SECRET:
-            raise DashError("The dashboard is turned off on the bot.", 503, "disabled")
-        ts = request.headers.get("X-Dash-Ts", "")
-        nonce = request.headers.get("X-Dash-Nonce", "")
-        sig = request.headers.get("X-Dash-Sig", "")
-        if not (ts.isdigit() and 8 <= len(nonce) <= 64 and re.fullmatch(r"[0-9a-fA-F]+", nonce) and sig):
-            raise DashError("Unauthorized.", 401, "unauthorized")
-        now = time.time()
-        if abs(now - int(ts) / 1000.0) > MAX_SKEW_SECONDS:
-            raise DashError("Unauthorized.", 401, "unauthorized")
-        msg = "\n".join((ts, nonce, request.path, hashlib.sha256(body).hexdigest())).encode()
-        want = hmac.new(SECRET.encode(), msg, hashlib.sha256).hexdigest()
-        if not hmac.compare_digest(want, sig.lower()):
-            raise DashError("Unauthorized.", 401, "unauthorized")
-        # one-time use (replay protection)
-        for k in [k for k, exp in self._nonces.items() if exp < now]:
-            self._nonces.pop(k, None)
-        if nonce in self._nonces:
-            raise DashError("Unauthorized.", 401, "unauthorized")
-        self._nonces[nonce] = now + NONCE_TTL
-
-    def _rate(self, uid: int, kind: str) -> None:
-        limit, window = RATE_WRITE if kind == "write" else RATE_VERIFY if kind == "verify" else RATE_READ
-        dq = self._hits[(uid, kind)]
-        now = time.time()
-        while dq and now - dq[0] > window:
-            dq.popleft()
-        if len(dq) >= limit:
-            raise DashError("Slow down a little and try again.", 429, "rate_limited")
-        dq.append(now)
-
-    # ── module access ──────────────────────────────────────────────
-    def _nuke(self):
-        cog = self.bot.get_cog("AntiNukeCore")
-        if cog is None or getattr(cog, "db", None) is None:
-            return None, None
-        return cog, sys.modules[type(cog).__module__]
-
-    def _raid(self):
-        cog = self.bot.get_cog("AntiRaid")
-        if cog is None:
-            return None, None
-        return cog, sys.modules[type(cog).__module__]
-
-    # ── verification cog bridge ────────────────────────────────────
-    def _vcog(self):
-        cog = self.bot.get_cog("Verification")
-        if cog is None or not hasattr(cog, "dash_state"):
-            return None, None
-        return cog, sys.modules[type(cog).__module__]
-
-    async def _vf(self, name: str, *args):
-        """Call an async method of the Verification cog and turn its errors into friendly dashboard errors."""
-        cog, vm = self._vcog()
-        if cog is None:
-            raise DashError("Verification is not available right now.", 503, "unavailable")
-        try:
-            return await getattr(cog, name)(*args)
-        except vm.WebError as e:
-            raise DashError(e.msg, e.status, e.code)
-        except discord.Forbidden:
-            raise DashError("Homura is missing a permission it needs for that. Check Manage Roles and Manage Channels.", 409, "missing_perms")
-        except discord.HTTPException:
-            raise DashError("Discord did not accept that. Please try again in a moment.", 502, "discord_error")
-        except DashError:
-            raise
-        except Exception:
-            log.exception("dashboard: verification call %s failed", name)
-            raise DashError("Something went wrong on the bot. Nothing was lost, please try again.", 500, "server_error")
-
-    async def _verification_state(self, guild: discord.Guild, lvl: str) -> Optional[dict]:
-        cog, _ = self._vcog()
-        if cog is None:
-            return None
-        try:
-            st = cog.dash_state(guild)
-            st["canEdit"] = lvl in ("owner", "extra", "admin")
-            return st
-        except Exception:
-            log.warning("dashboard: verification state failed (guild=%s)", guild.id, exc_info=True)
-            return None
-
-    # ── who is this person in that server? ─────────────────────────
-    async def _member(self, guild: discord.Guild, uid: int, fetch: bool = True):
-        m = guild.get_member(uid)
-        if m is not None or not fetch:
-            return m
-        try:
-            return await guild.fetch_member(uid)
-        except (discord.NotFound, discord.Forbidden):
-            return None
-        except discord.HTTPException:
-            return None
-
-    async def _level(self, guild: discord.Guild, uid: int, fetch: bool = True) -> Optional[str]:
-        """'owner' | 'extra' | 'admin' | None. This is the ONLY place access is decided."""
-        if uid == guild.owner_id:
-            return "owner"
-        if BOT_OWNER_ACCESS:
-            try:
-                from cogs import bypass as bp  # type: ignore
-            except Exception:
-                try:
-                    import bypass as bp  # type: ignore
-                except Exception:
-                    bp = None
-            if bp is not None and bp.is_owner(uid):
-                return "owner"
-        cog, nm = self._nuke()
-        if cog is not None:
-            try:
-                cfg = await nm.get_config(cog.db, guild.id)
-                if uid in cfg.extra_owners:
-                    return "extra"
-            except Exception:
-                log.warning("dashboard: extra owner lookup failed (guild=%s)", guild.id, exc_info=True)
-        ar, am = self._raid()
-        if ar is not None and str(guild.id) in ar.store.data:
-            try:
-                if uid in ar.store.data[str(guild.id)].get("extra_owners", []):
-                    return "extra"
-            except Exception:
-                pass
-        m = await self._member(guild, uid, fetch)
-        if m is not None:
-            p = m.guild_permissions
-            if p.administrator or p.manage_guild:
-                return "admin"
-        return None
-
-    def _guild(self, gid: Optional[int]) -> discord.Guild:
-        g = self.bot.get_guild(gid) if gid else None
-        if g is None:
-            raise DashError("Homura is not in that server.", 404, "no_guild")
-        return g
-
-    async def _need(self, data: dict, *levels: str) -> Tuple[discord.Guild, int, str]:
-        uid = _sid(data.get("user_id"))
-        gid = _sid(data.get("guild_id"))
-        if uid is None or gid is None:
-            raise DashError("Missing server or user.")
-        g = self._guild(gid)
-        lvl = await self._level(g, uid)
-        if lvl is None:
-            # same answer as "does not exist", so server ids cannot be probed
-            raise DashError("You do not have access to that server.", 403, "forbidden")
-        if levels and lvl not in levels:
-            raise DashError(
-                "Only the server owner can do that." if levels == ("owner",)
-                else "You can only look at this server. Ask the server owner or an extra owner to change it.",
-                403, "read_only",
-            )
-        return g, uid, lvl
-
-    # ── tiny serialisers ───────────────────────────────────────────
-    @staticmethod
-    def _avatar(obj) -> Optional[str]:
-        try:
-            return str(obj.display_avatar.replace(size=64, format="png").url)
-        except Exception:
-            return None
-
-    def _person(self, guild: discord.Guild, uid: int) -> dict:
-        m = guild.get_member(uid)
-        u = m or self.bot.get_user(uid)
-        return {
-            "id": str(uid),
-            "name": (getattr(u, "display_name", None) or getattr(u, "name", None) or f"User {uid}") if u else f"User {uid}",
-            "avatar": self._avatar(u) if u else None,
-            "bot": bool(getattr(u, "bot", False)),
-            "inGuild": m is not None,
-        }
-
-    @staticmethod
-    def _role(guild: discord.Guild, rid: int) -> dict:
-        r = guild.get_role(rid)
-        return {
-            "id": str(rid),
-            "name": r.name if r else f"Deleted role {rid}",
-            "color": (f"#{r.color.value:06x}" if r and r.color.value else None),
-            "missing": r is None,
-        }
-
-    @staticmethod
-    def _json(payload: dict, status: int = 200) -> web.Response:
-        return web.json_response(
-            payload, status=status,
-            headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"},
-        )
-
-    # ── state builders ─────────────────────────────────────────────
-    def _automod(self):
-        cog = self.bot.get_cog("AutoMod")
-        if cog is None:
-            return None, None
-        return cog, sys.modules[type(cog).__module__]
-
-    async def _automod_state(self, guild: discord.Guild) -> Optional[dict]:
-        cog, am = self._automod()
-        if cog is None:
-            return None
-        fd = await am.get_all_filter_data(guild.id)
-        enabled = await am.is_enabled(guild.id)
-        log_id = await am.get_log_channel(guild.id)
-        words = await am.get_blacklist(guild.id)
-        log_ch = guild.get_channel(log_id) if log_id else None
-        fixed = set(am._FIXED_PUNISHMENT)
-        return {
-            "status": bool(enabled),
-            "filters": [{"name": f, "on": bool(fd[f]["enabled"]), "punish": fd[f]["punishment"],
-                         "fixed": f in fixed} for f in am.ALL_FILTERS],
-            "punishments": list(am.PUNISHMENT_TYPES),
-            "logChannel": str(log_id) if log_id else None,
-            "logChannelOk": log_ch is not None,
-            "words": sorted(words),
-        }
-
-    async def _antinuke_state(self, guild: discord.Guild) -> Optional[dict]:
-        cog, nm = self._nuke()
-        if cog is None:
-            return None
-        cfg = await nm.get_config(cog.db, guild.id)
-        groups = [{"name": n, "keys": ks} for n, ks in nm._module_groups()]
-        wl_users = []
-        for uid, keys in cfg.wl_users.items():
-            p = self._person(guild, uid)
-            p["filters"] = sorted(keys)
-            wl_users.append(p)
-        wl_roles = []
-        for rid, keys in cfg.wl_roles.items():
-            r = self._role(guild, rid)
-            r["filters"] = sorted(keys)
-            wl_roles.append(r)
-        log_ch = guild.get_channel(cfg.log_channel_id) if cfg.log_channel_id else None
-        return {
-            "status": bool(cfg.status),
-            "setupDone": bool(cfg.setup_done),
-            "modules": {k: {"label": nm.FILTER_META[k], "on": bool(cfg.filters.get(k)),
-                            "punish": cfg.punish.get(k, nm.DEFAULT_PUNISHMENT)} for k in nm.FILTER_META},
-            "groups": groups,
-            "punishments": list(nm.PUNISHMENTS),
-            "logChannel": str(cfg.log_channel_id) if cfg.log_channel_id else None,
-            "logChannelOk": log_ch is not None,
-            "whitelistUsers": sorted(wl_users, key=lambda x: x["name"].lower()),
-            "whitelistRoles": sorted(wl_roles, key=lambda x: x["name"].lower()),
-            "extraOwners": sorted((self._person(guild, u) for u in cfg.extra_owners), key=lambda x: x["name"].lower()),
-        }
-
-    async def _antiraid_state(self, guild: discord.Guild) -> Optional[dict]:
-        cog, am = self._raid()
-        if cog is None:
-            return None
-        premium = await cog.has_premium(guild)
-        raw = cog.store.data.get(str(guild.id))
-        cfg = cog.store.get(guild.id) if raw is not None else am.default_config()
-        limits = {}
-        for k, (sec, lo, hi, desc) in am.SETTINGS.items():
-            limits[k] = {"value": cfg["limits"].get(k) if sec == "limits" else cfg.get(k),
-                         "min": lo, "max": hi, "desc": desc}
-        log_ch = guild.get_channel(cfg["log_channel"]) if cfg.get("log_channel") else None
-        until = float(cfg.get("raid_mode_until") or 0)
-        return {
-            "premium": bool(premium),
-            "enabled": bool(cfg.get("enabled")),
-            "modules": {k: {"label": v[0], "desc": v[1], "on": bool(cfg["modules"].get(k))} for k, v in am.MODULES.items()},
-            "groups": [{"name": n, "keys": ks} for n, ks in am.GROUPS],
-            "limits": limits,
-            "actions": {k: {"value": cfg.get(field), "allowed": sorted(allowed)} for k, (field, allowed) in am.ACTIONS.items()},
-            "autoLockdown": bool(cfg.get("auto_lockdown")),
-            "raidModeUntil": int(until * 1000) if until > time.time() else 0,
-            "lockdownActive": bool((cfg.get("lockdown") or {}).get("active")),
-            "logChannel": str(cfg["log_channel"]) if cfg.get("log_channel") else None,
-            "logChannelOk": log_ch is not None,
-            "whitelistUsers": sorted((self._person(guild, int(u)) for u in cfg.get("whitelist_users", [])), key=lambda x: x["name"].lower()),
-            "whitelistRoles": sorted((self._role(guild, int(r)) for r in cfg.get("whitelist_roles", [])), key=lambda x: x["name"].lower()),
-            "stats": dict(cfg.get("stats") or {}),
-        }
-
-    @staticmethod
-    def _channels(guild: discord.Guild) -> List[dict]:
-        out = []
-        for ch in sorted(guild.text_channels, key=lambda c: (c.category.position if c.category else -1, c.position)):
-            out.append({"id": str(ch.id), "name": ch.name, "category": ch.category.name if ch.category else None})
-            if len(out) >= 500:
-                break
-        return out
-
-    @staticmethod
-    def _roles(guild: discord.Guild) -> List[dict]:
-        roles = [r for r in guild.roles if not r.is_default()]
-        roles.sort(key=lambda r: -r.position)
-        return [{"id": str(r.id), "name": r.name, "color": (f"#{r.color.value:06x}" if r.color.value else None),
-                 "managed": r.managed} for r in roles[:300]]
-
-    async def _full_state(self, guild: discord.Guild, uid: int, lvl: str) -> dict:
-        me = guild.me
-        return {
-            "guild": {
-                "id": str(guild.id), "name": guild.name,
-                "icon": str(guild.icon.replace(size=128, format="png").url) if guild.icon else None,
-                "members": guild.member_count or 0,
-            },
-            "level": lvl,
-            "canEdit": lvl in ("owner", "extra"),
-            "isOwner": lvl == "owner",
-            "bot": {
-                "viewAuditLog": bool(me and me.guild_permissions.view_audit_log),
-                "banMembers": bool(me and me.guild_permissions.ban_members),
-                "kickMembers": bool(me and me.guild_permissions.kick_members),
-                "manageRoles": bool(me and me.guild_permissions.manage_roles),
-            },
-            "antinuke": await self._antinuke_state(guild),
-            "antiraid": await self._antiraid_state(guild),
-            "automod": await self._automod_state(guild),
-            "verification": await self._verification_state(guild, lvl),
-            "channels": self._channels(guild),
-            "roles": self._roles(guild),
-        }
-
-    # ── operations ─────────────────────────────────────────────────
-    async def op_guilds(self, data: dict) -> dict:
-        uid = _sid(data.get("user_id"))
-        if uid is None:
-            raise DashError("Missing user.")
-        hints = data.get("hint_ids") or []
-        if not isinstance(hints, list):
-            raise DashError("Invalid server list.")
-        out, fetches = [], 0
-        for raw in hints[:MAX_HINT_GUILDS]:
-            gid = _sid(raw)
-            g = self.bot.get_guild(gid) if gid else None
-            if g is None:
-                continue
-            cached = g.get_member(uid) is not None or uid == g.owner_id
-            fetch = (not cached) and fetches < 20
-            if fetch:
-                fetches += 1
-            lvl = await self._level(g, uid, fetch=fetch)
-            if lvl is None:
-                continue
-            out.append({
-                "id": str(g.id), "name": g.name, "level": lvl, "members": g.member_count or 0,
-                "icon": str(g.icon.replace(size=128, format="png").url) if g.icon else None,
-            })
-        out.sort(key=lambda x: ({"owner": 0, "extra": 1, "admin": 2}[x["level"]], x["name"].lower()))
-        return {"guilds": out}
-
-    async def op_guild(self, data: dict) -> dict:
-        g, uid, lvl = await self._need(data)
-        return {"state": await self._full_state(g, uid, lvl)}
-
-    async def op_members(self, data: dict) -> dict:
-        g, uid, lvl = await self._need(data, "owner", "extra")
-        q = str(data.get("q") or "").strip().lower()[:40]
-        if len(q) < 2:
-            return {"members": []}
-        out = []
-        qid = _sid(q)
-        if qid:
-            m = await self._member(g, qid)
-            if m:
-                out.append(m)
-        else:
-            for m in g.members:
-                if q in m.name.lower() or q in m.display_name.lower():
-                    out.append(m)
-                    if len(out) >= 15:
-                        break
-        return {"members": [{"id": str(m.id), "name": m.display_name, "username": m.name,
-                             "avatar": self._avatar(m), "bot": m.bot} for m in out]}
-
-    async def op_audit(self, data: dict) -> dict:
-        g, uid, lvl = await self._need(data, "owner", "extra")
-        import aiosqlite
-        rows: list = []
-        try:
-            if os.path.exists(AUDIT_DB):
-                async with aiosqlite.connect(AUDIT_DB) as db:
-                    async with db.execute(
-                        "SELECT user_id, note, ts FROM dash_audit WHERE guild_id = ? ORDER BY id DESC LIMIT 100",
-                        (g.id,)) as c:
-                        rows = await c.fetchall()
-        except Exception:
-            log.debug("dashboard: could not read audit log", exc_info=True)
-            raise DashError("Could not read the audit log right now. Try again in a moment.", 503, "unavailable")
-        return {"entries": [{"user": self._person(g, int(u)), "note": n, "ts": int(t) * 1000}
-                            for u, n, t in rows]}
-
-    async def _fetch_user_cached(self, uid: int):
-        """Full user (banner, accent) with a 10 minute cache so profile clicks do not hammer Discord."""
-        cache = self.__dict__.setdefault("_user_cache", {})
-        now = time.time()
-        hit = cache.get(uid)
-        if hit and hit[0] > now:
-            return hit[1]
-        try:
-            user = await self.bot.fetch_user(uid)
-        except Exception:
-            user = self.bot.get_user(uid)
-        cache[uid] = (now + 600, user)
-        return user
-
-    async def op_profile(self, data: dict) -> dict:
-        g, uid, lvl = await self._need(data, "owner", "extra")
-        tid = _sid(data.get("target"))
-        if tid is None:
-            raise DashError("Pick a user first.")
-        import aiosqlite
-        user = await self._fetch_user_cached(tid)
-        member = g.get_member(tid)
-        if user is None and member is None:
-            raise DashError("Could not find that user.", 404, "not_found")
-        src = member or user
-        banner = None
-        if user is not None and getattr(user, "banner", None):
-            try:
-                banner = str(user.banner.url)
-            except Exception:
-                banner = None
-        roles = []
-        if member is not None:
-            for r in sorted(member.roles, key=lambda r: r.position, reverse=True):
-                if r.is_default():
-                    continue
-                roles.append({"id": str(r.id), "name": r.name,
-                              "color": f"#{r.colour.value:06x}" if r.colour.value else None})
-        history: list = []
-        try:
-            if os.path.exists(AUDIT_DB):
-                async with aiosqlite.connect(AUDIT_DB) as db:
-                    async with db.execute(
-                        "SELECT note, ts FROM dash_audit WHERE guild_id = ? AND user_id = ? ORDER BY id DESC LIMIT 25",
-                        (g.id, tid)) as c:
-                        history = [{"note": n, "ts": int(t) * 1000} for n, t in await c.fetchall()]
-        except Exception:
-            log.debug("dashboard: could not read profile history", exc_info=True)
-        name = (getattr(member, "display_name", None) or getattr(user, "global_name", None)
-                or getattr(user, "name", None) or f"User {tid}")
-        username = getattr(user, "name", None) or getattr(member, "name", None) or str(tid)
-        avatar = None
-        try:
-            avatar = str((src).display_avatar.replace(size=256).url)
-        except Exception:
-            avatar = None
-        created = getattr(src, "created_at", None)
-        joined = getattr(member, "joined_at", None) if member is not None else None
-        return {"profile": {
-            "id": str(tid),
-            "name": str(name),
-            "username": str(username),
-            "avatar": avatar,
-            "banner": banner,
-            "bot": bool(getattr(user, "bot", False)),
-            "inGuild": member is not None,
-            "isOwner": g.owner_id == tid,
-            "createdAt": int(created.timestamp() * 1000) if created else None,
-            "joinedAt": int(joined.timestamp() * 1000) if joined else None,
-            "roles": roles,
-            "history": history,
-        }}
-
-    # ── member verification on the website ─────────────────────────
-    def _vguild(self, data: dict) -> Tuple[discord.Guild, int]:
-        uid = _sid(data.get("user_id"))
-        gid = _sid(data.get("guild_id"))
-        if uid is None or gid is None:
-            raise DashError("This verification link is not valid.", 400, "bad_link")
-        g = self.bot.get_guild(gid)
-        if g is None:
-            raise DashError("Homura is not in that server, so it can't verify you there.", 404, "no_guild")
-        return g, uid
-
-    async def op_v_info(self, data: dict) -> dict:
-        g, uid = self._vguild(data)
-        return await self._vf("web_info", g, uid)
-
-    async def op_v_start(self, data: dict) -> dict:
-        g, uid = self._vguild(data)
-        return await self._vf("web_start", g, uid)
-
-    async def op_v_submit(self, data: dict) -> dict:
-        g, uid = self._vguild(data)
-        cid = str(data.get("cid") or "")[:64]
-        answer = str(data.get("answer") if data.get("answer") is not None else "")[:100]
-        return await self._vf("web_submit", g, uid, cid, answer)
-
-    async def op_act(self, data: dict) -> dict:
-        action = str(data.get("action") or "")
-        payload = data.get("data") or {}
-        if not isinstance(payload, dict):
-            raise DashError("Invalid data.")
-        spec = self.ACTIONS.get(action)
-        if spec is None:
-            raise DashError("Unknown action.", 400, "unknown_action")
-        if action in DANGEROUS_OFF and payload.get("on") is False and payload.get("confirm") is not True:
-            raise DashError("Please confirm before turning this off.", 409, "confirm_required")
-        fn, levels = spec
-        g, uid, lvl = await self._need(data, *levels)
-        cool = self.__dict__.setdefault("_act_last", {})
-        key = (g.id, uid, action if action != "vf.set" else "vf.set:" + ",".join(sorted(map(str, payload)))[:80])
-        now = time.monotonic()
-        if now - cool.get(key, 0.0) < ACT_COOLDOWN:
-            raise DashError("Slow down a little and try again.", 429, "rate_limited")
-        cool[key] = now
-        if len(cool) > 5000:
-            cool.clear()
-        lock = self._locks.setdefault(g.id, asyncio.Lock())
-        async with lock:                       # one change at a time per server
-            note = await fn(self, g, uid, payload)
-        await self._audit(g, uid, note)
-        return {"state": await self._full_state(g, uid, lvl), "message": note}
-
-    # ── audit trail (to the antinuke log channel) ──────────────────
-    def _schedule_am_sync(self, guild: discord.Guild, am) -> None:
-        """Sync AutoMod's native rules once per burst of changes. Only one sync per server is pending at a time."""
-        pend = self.__dict__.setdefault("_am_sync_pending", set())
-        if guild.id in pend:
-            return
-        pend.add(guild.id)
-
-        async def _run():
-            try:
-                await asyncio.sleep(AM_SYNC_DELAY)
-                await am.sync_native_rules(guild)
-            except Exception:
-                log.warning("dashboard: AutoMod sync failed (guild=%s)", guild.id, exc_info=True)
-            finally:
-                pend.discard(guild.id)
-
-        asyncio.create_task(_run())
-
-    def _queue_audit_post(self, ch, uid: int, note: str) -> None:
-        """Collect audit lines and send them to the log channel as one message, so spam cannot flood it."""
-        pend = self.__dict__.setdefault("_audit_pend", {})
-        key = ch.id
-        line = (uid, str(note)[:150])
-        if key in pend:
-            pend[key][1].append(line)
-            return
-        pend[key] = (ch, [line])
-
-        async def _flush():
-            await asyncio.sleep(AUDIT_BATCH_DELAY)
-            target, items = pend.pop(key, (ch, []))
-            if not items:
-                return
-            lines = [f"**Dashboard** · <@{u}> · {n}" for u, n in items[:10]]
-            if len(items) > 10:
-                lines.append(f"-# +{len(items) - 10} more changes, see the Audit logs in the dashboard")
-            try:
-                await target.send("\n".join(lines), allowed_mentions=discord.AllowedMentions.none())
-            except Exception:
-                log.debug("dashboard: audit batch not sent", exc_info=True)
-
-        asyncio.create_task(_flush())
-
-    async def _record(self, guild: discord.Guild, uid: int, note: str) -> None:
-        """Keep a durable trail of dashboard changes (last AUDIT_KEEP per server)."""
-        import aiosqlite
-        try:
-            os.makedirs("db", exist_ok=True)
-            async with aiosqlite.connect(AUDIT_DB) as db:
-                await db.execute("CREATE TABLE IF NOT EXISTS dash_audit ("
-                                 "id INTEGER PRIMARY KEY AUTOINCREMENT, guild_id INTEGER NOT NULL, "
-                                 "user_id INTEGER NOT NULL, note TEXT NOT NULL, ts INTEGER NOT NULL)")
-                await db.execute("INSERT INTO dash_audit (guild_id, user_id, note, ts) VALUES (?,?,?,?)",
-                                 (guild.id, uid, str(note)[:300], int(time.time())))
-                await db.execute("DELETE FROM dash_audit WHERE guild_id = ? AND id NOT IN "
-                                 "(SELECT id FROM dash_audit WHERE guild_id = ? ORDER BY id DESC LIMIT ?)",
-                                 (guild.id, guild.id, AUDIT_KEEP))
-                await db.commit()
-        except Exception:
-            log.debug("dashboard: could not store audit entry", exc_info=True)
-
-    async def _audit(self, guild: discord.Guild, uid: int, note: str) -> None:
-        await self._record(guild, uid, note)
-        try:
-            cog, nm = self._nuke()
-            ch = None
-            if cog is not None:
-                ch = await nm.get_log_channel(cog.db, guild)
-            if ch is None:
-                ar, _ = self._raid()
-                if ar is not None and str(guild.id) in ar.store.data:
-                    cid = ar.store.data[str(guild.id)].get("log_channel")
-                    ch = guild.get_channel(cid) if cid else None
-            if ch is not None and hasattr(ch, "send"):
-                self._queue_audit_post(ch, uid, note)
-        except Exception:
-            log.debug("dashboard: audit message failed", exc_info=True)
-
-    # ═══════════════════════════════════════════════════════════════
-    #  Actions
-    # ═══════════════════════════════════════════════════════════════
-    # ---- Antinuke ----
-    async def _an_ready(self, guild: discord.Guild, need_setup: bool = True):
-        cog, nm = self._nuke()
-        if cog is None:
-            raise DashError("Antinuke is not available right now.", 503, "unavailable")
-        cfg = await nm.get_config(cog.db, guild.id)
-        if need_setup and not cfg.setup_done:
-            raise DashError("Antinuke is not set up yet. Run the antinuke setup command in Discord once, then you can control it here.",
-                            409, "setup_required")
-        return cog, nm, cfg
-
-    async def a_an_toggle(self, guild, uid, p) -> str:
-        cog, nm, cfg = await self._an_ready(guild)
-        on = bool(p.get("on"))
-        if on:
-            if cfg.status:
-                return "Antinuke is already on"
-            if guild.id in cog._setup_running:
-                raise DashError("Antinuke is busy starting up. Try again in a moment.", 409, "busy")
-            cog._setup_running.add(guild.id)
-            try:
-                res = await cog._initialize(guild, nm._Pusher(), config=None, create_logs=False,
-                                            title="Enabling Antinuke", prefix=".")
-            finally:
-                cog._setup_running.discard(guild.id)
-            if not res.ok:
-                text = re.sub(r"[*`_]", "", res.error or "Could not turn Antinuke on.")
-                raise DashError(text, 409, "enable_failed")
-            return "turned Antinuke ON"
-        await nm.db_write(cog.db, guild.id, [("UPDATE antinuke SET status = 0 WHERE guild_id = ?", (guild.id,))])
-        return "turned Antinuke OFF"
-
-    async def a_an_module(self, guild, uid, p) -> str:
-        cog, nm, cfg = await self._an_ready(guild)
-        key, on = str(p.get("key") or ""), bool(p.get("on"))
-        if key != "all" and key not in nm.FILTER_META:
-            raise DashError("Unknown module.")
-        cols = list(nm.FILTER_META)
-        stmts = []
-        if not cfg.has_filters:
-            defaults = nm.default_filter_map()
-            ph = ", ".join(["?"] * (len(cols) + 1))
-            stmts.append((f"INSERT OR IGNORE INTO antinuke_filters (guild_id, {', '.join(cols)}) VALUES ({ph})",
-                          [guild.id] + [defaults[k] for k in cols]))
-        if key == "all":
-            stmts.append((f"UPDATE antinuke_filters SET {', '.join(f'{k} = ?' for k in cols)} WHERE guild_id = ?",
-                          [1 if on else 0] * len(cols) + [guild.id]))
-            label = "all modules"
-        else:
-            stmts.append((f"UPDATE antinuke_filters SET {key} = ? WHERE guild_id = ?", (1 if on else 0, guild.id)))
-            label = nm.FILTER_META[key]
-        await nm.db_write(cog.db, guild.id, stmts)
-        return f"turned **{label}** {'on' if on else 'off'}"
-
-    async def a_an_punish(self, guild, uid, p) -> str:
-        cog, nm, cfg = await self._an_ready(guild)
-        key, value = str(p.get("key") or ""), str(p.get("value") or "")
-        if value not in nm.PUNISHMENTS:
-            raise DashError("Unknown punishment.")
-        if key != "all" and key not in nm.FILTER_META:
-            raise DashError("Unknown module.")
-        attr, label = nm.PUNISHMENT_PERM[value]
-        if not getattr(guild.me.guild_permissions, attr, False):
-            raise DashError(f"I am missing the {label} permission in this server, so I could not use '{value}'.", 409, "bot_perms")
-        cols = list(nm.FILTER_META)
-        stmts = [("INSERT OR IGNORE INTO antinuke_punishments (guild_id) VALUES (?)", (guild.id,))]
-        if key == "all":
-            stmts.append((f"UPDATE antinuke_punishments SET {', '.join(f'{k} = ?' for k in cols)} WHERE guild_id = ?",
-                          [value] * len(cols) + [guild.id]))
-            what = "every module"
-        else:
-            stmts.append((f"UPDATE antinuke_punishments SET {key} = ? WHERE guild_id = ?", (value, guild.id)))
-            what = nm.FILTER_META[key]
-        await nm.db_write(cog.db, guild.id, stmts)
-        return f"set the punishment for **{what}** to **{value}**"
-
-    async def a_an_log(self, guild, uid, p) -> str:
-        cog, nm, cfg = await self._an_ready(guild, need_setup=False)
-        cid = p.get("channel_id")
-        if cid in (None, "", "none"):
-            await nm.db_write(cog.db, guild.id, [("DELETE FROM antinuke_logs WHERE guild_id = ?", (guild.id,))])
-            return "reset the Antinuke log channel"
-        ch = guild.get_channel(_sid(cid) or 0)
-        if not isinstance(ch, discord.TextChannel):
-            raise DashError("Pick a text channel from this server.")
-        missing = nm._missing_log_perms(ch, guild.me)
-        if missing:
-            raise DashError(f"I can not log to #{ch.name}. I am missing: {', '.join(missing)}.", 409, "bot_perms")
-        await nm.db_write(cog.db, guild.id, [("INSERT OR REPLACE INTO antinuke_logs (guild_id, channel_id) VALUES (?, ?)", (guild.id, ch.id))])
-        return f"set the Antinuke log channel to **#{ch.name}**"
-
-    async def a_an_wl_add(self, guild, uid, p) -> str:
-        cog, nm, cfg = await self._an_ready(guild)
-        kind, tid = str(p.get("kind") or ""), _sid(p.get("id"))
-        if tid is None:
-            raise DashError("Invalid id.")
-        if kind == "role":
-            role = guild.get_role(tid)
-            if role is None or role.is_default():
-                raise DashError("That role does not exist (or is @everyone, which can not be whitelisted).")
-            if tid not in cfg.wl_roles and len(cfg.wl_roles) >= MAX_WL_ROLES:
-                raise DashError(f"You can whitelist up to {MAX_WL_ROLES} roles.")
-            await nm.db_write(cog.db, guild.id, [nm._wl_role_insert(guild.id, tid)])
-            return f"whitelisted the role **{role.name}**"
-        if kind == "user":
-            m = await self._member(guild, tid)
-            if m is None:
-                raise DashError("That person is not in this server.")
-            if tid not in cfg.wl_users and len(cfg.wl_users) >= MAX_WL_USERS:
-                raise DashError(f"You can whitelist up to {MAX_WL_USERS} members.")
-            await nm.db_write(cog.db, guild.id, [nm._wl_user_insert(guild.id, tid, "bot" if m.bot else "user")])
-            return f"whitelisted **{m.display_name}**"
-        raise DashError("Unknown whitelist type.")
-
-    async def a_an_wl_remove(self, guild, uid, p) -> str:
-        cog, nm, cfg = await self._an_ready(guild, need_setup=False)
-        kind, tid = str(p.get("kind") or ""), _sid(p.get("id"))
-        if tid is None:
-            raise DashError("Invalid id.")
-        if kind == "role":
-            sql = "DELETE FROM antinuke_role_whitelist WHERE guild_id = ? AND role_id = ?"
-        elif kind == "user":
-            sql = "DELETE FROM antinuke_whitelist WHERE guild_id = ? AND user_id = ?"
-        else:
-            raise DashError("Unknown whitelist type.")
-        await nm.db_write(cog.db, guild.id, [(sql, (guild.id, tid))])
-        return "removed someone from the Antinuke whitelist"
-
-    async def a_an_wl_set(self, guild, uid, p) -> str:
-        cog, nm, cfg = await self._an_ready(guild)
-        kind, tid = str(p.get("kind") or ""), _sid(p.get("id"))
-        key, on = str(p.get("key") or ""), bool(p.get("on"))
-        if tid is None:
-            raise DashError("Invalid id.")
-        if key != "all" and key not in nm.FILTER_META:
-            raise DashError("Unknown module.")
-        if kind == "role":
-            table, col, known = "antinuke_role_whitelist", "role_id", tid in cfg.wl_roles
-        elif kind == "user":
-            table, col, known = "antinuke_whitelist", "user_id", tid in cfg.wl_users
-        else:
-            raise DashError("Unknown whitelist type.")
-        if not known:
-            raise DashError("That entry is not on the whitelist.")
-        cols = list(nm.FILTER_META)
-        if key == "all":
-            sql = f"UPDATE {table} SET {', '.join(f'{k} = ?' for k in cols)} WHERE guild_id = ? AND {col} = ?"
-            params = [1 if on else 0] * len(cols) + [guild.id, tid]
-        else:
-            sql = f"UPDATE {table} SET {key} = ? WHERE guild_id = ? AND {col} = ?"
-            params = [1 if on else 0, guild.id, tid]
-        await nm.db_write(cog.db, guild.id, [(sql, params)])
-        return f"changed what a whitelisted {kind} is immune to"
-
-    async def a_an_eo_add(self, guild, uid, p) -> str:
-        cog, nm, cfg = await self._an_ready(guild, need_setup=False)
-        tid = _sid(p.get("id"))
-        if tid is None:
-            raise DashError("Invalid id.")
-        m = await self._member(guild, tid)
-        if m is None or m.bot:
-            raise DashError("Pick a real person who is in this server (bots can not be extra owners).")
-        if tid not in cfg.extra_owners and len(cfg.extra_owners) >= MAX_EXTRA_OWNERS:
-            raise DashError(f"You can have up to {MAX_EXTRA_OWNERS} extra owners.")
-        await nm.db_write(cog.db, guild.id, [("INSERT OR REPLACE INTO extraowners (guild_id, owner_id) VALUES (?, ?)", (guild.id, tid))])
-        return f"made **{m.display_name}** an extra owner"
-
-    async def a_an_eo_remove(self, guild, uid, p) -> str:
-        cog, nm, cfg = await self._an_ready(guild, need_setup=False)
-        tid = _sid(p.get("id"))
-        if tid is None:
-            raise DashError("Invalid id.")
-        await nm.db_write(cog.db, guild.id, [("DELETE FROM extraowners WHERE guild_id = ? AND owner_id = ?", (guild.id, tid))])
-        return "removed an extra owner"
-
-    # ---- Anti-Raid ----
-    async def _ar_ready(self):
-        cog, am = self._raid()
-        if cog is None:
-            raise DashError("Anti-Raid is not available right now.", 503, "unavailable")
-        return cog, am
-
-    async def _ar_premium(self, cog, guild):
-        if not await cog.has_premium(guild):
-            raise DashError("Anti-Raid is a premium feature. This server does not have premium yet.", 402, "premium_required")
-
-    async def a_ar_toggle(self, guild, uid, p) -> str:
-        cog, am = await self._ar_ready(); await self._ar_premium(cog, guild)
-        cfg = cog.cfg(guild)
-        cfg["enabled"] = bool(p.get("on"))
-        await cog.commit()
-        return f"turned Anti-Raid {'ON' if cfg['enabled'] else 'OFF'}"
-
-    async def a_ar_module(self, guild, uid, p) -> str:
-        cog, am = await self._ar_ready(); await self._ar_premium(cog, guild)
-        key, on = str(p.get("key") or ""), bool(p.get("on"))
-        cfg = cog.cfg(guild)
-        if key == "all":
-            for k in cfg["modules"]:
-                cfg["modules"][k] = on
-            label = "all Anti-Raid modules"
-        elif key in am.MODULES:
-            cfg["modules"][key] = on
-            label = am.MODULES[key][0]
-        else:
-            raise DashError("Unknown module.")
-        await cog.commit()
-        return f"turned **{label}** {'on' if on else 'off'}"
-
-    async def a_ar_set(self, guild, uid, p) -> str:
-        cog, am = await self._ar_ready(); await self._ar_premium(cog, guild)
-        key = str(p.get("key") or "")
-        if key not in am.SETTINGS:
-            raise DashError("Unknown setting.")
-        sec, lo, hi, desc = am.SETTINGS[key]
-        try:
-            value = int(p.get("value"))
-        except (TypeError, ValueError):
-            raise DashError("Enter a whole number.")
-        if not lo <= value <= hi:
-            raise DashError(f"{desc} must be between {lo} and {hi}.")
-        cfg = cog.cfg(guild)
-        if sec == "limits":
-            cfg["limits"][key] = value
-        else:
-            cfg[key] = value
-        await cog.commit()
-        return f"set **{desc.lower()}** to {value}"
-
-    async def a_ar_action(self, guild, uid, p) -> str:
-        cog, am = await self._ar_ready(); await self._ar_premium(cog, guild)
-        kind, value = str(p.get("kind") or "").lower(), str(p.get("value") or "").lower()
-        if kind not in am.ACTIONS:
-            raise DashError("Unknown action type.")
-        field, allowed = am.ACTIONS[kind]
-        if value not in allowed:
-            raise DashError(f"Allowed for {kind}: {', '.join(sorted(allowed))}.")
-        cog.cfg(guild)[field] = value
-        await cog.commit()
-        return f"set the **{kind}** action to **{value}**"
-
-    async def a_ar_autolock(self, guild, uid, p) -> str:
-        cog, am = await self._ar_ready(); await self._ar_premium(cog, guild)
-        cfg = cog.cfg(guild)
-        cfg["auto_lockdown"] = bool(p.get("on"))
-        await cog.commit()
-        return f"turned auto lockdown {'on' if cfg['auto_lockdown'] else 'off'}"
-
-    async def a_ar_log(self, guild, uid, p) -> str:
-        cog, am = await self._ar_ready(); await self._ar_premium(cog, guild)
-        cfg = cog.cfg(guild)
-        cid = p.get("channel_id")
-        if cid in (None, "", "none"):
-            cfg["log_channel"] = None
-            await cog.commit()
-            return "turned off the Anti-Raid log channel"
-        ch = guild.get_channel(_sid(cid) or 0)
-        if not isinstance(ch, discord.TextChannel):
-            raise DashError("Pick a text channel from this server.")
-        perms = ch.permissions_for(guild.me)
-        if not (perms.view_channel and perms.send_messages):
-            raise DashError(f"I can not send messages in #{ch.name}.", 409, "bot_perms")
-        cfg["log_channel"] = ch.id
-        await cog.commit()
-        return f"set the Anti-Raid log channel to **#{ch.name}**"
-
-    async def a_ar_wl_add(self, guild, uid, p) -> str:
-        cog, am = await self._ar_ready(); await self._ar_premium(cog, guild)
-        kind, tid = str(p.get("kind") or ""), _sid(p.get("id"))
-        if tid is None:
-            raise DashError("Invalid id.")
-        cfg = cog.cfg(guild)
-        if kind == "role":
-            role = guild.get_role(tid)
-            if role is None or role.is_default():
-                raise DashError("That role does not exist (or is @everyone, which can not be whitelisted).")
-            bucket, what = cfg["whitelist_roles"], f"the role **{role.name}**"
-            cap = MAX_WL_ROLES
-        elif kind == "user":
-            m = await self._member(guild, tid)
-            if m is None:
-                raise DashError("That person is not in this server.")
-            bucket, what = cfg["whitelist_users"], f"**{m.display_name}**"
-            cap = MAX_WL_USERS
-        else:
-            raise DashError("Unknown whitelist type.")
-        if tid not in bucket:
-            if len(bucket) >= cap:
-                raise DashError(f"The Anti-Raid whitelist is full ({cap}).")
-            bucket.append(tid)
-        await cog.commit()
-        return f"added {what} to the Anti-Raid whitelist"
-
-    async def a_ar_wl_remove(self, guild, uid, p) -> str:
-        cog, am = await self._ar_ready(); await self._ar_premium(cog, guild)
-        kind, tid = str(p.get("kind") or ""), _sid(p.get("id"))
-        if tid is None or kind not in ("user", "role"):
-            raise DashError("Invalid request.")
-        cfg = cog.cfg(guild)
-        bucket = cfg["whitelist_roles"] if kind == "role" else cfg["whitelist_users"]
-        if tid in bucket:
-            bucket.remove(tid)
-        await cog.commit()
-        return "removed someone from the Anti-Raid whitelist"
-
-    async def a_ar_raidmode(self, guild, uid, p) -> str:
-        cog, am = await self._ar_ready(); await self._ar_premium(cog, guild)
-        cfg = cog.cfg(guild)
-        if bool(p.get("on")):
-            try:
-                mins = int(p.get("minutes") or cfg["raid_minutes"])
-            except (TypeError, ValueError):
-                raise DashError("Enter the minutes as a whole number.")
-            mins = max(1, min(mins, 720))
-            await cog.set_raid(guild, cfg, mins, f"Dashboard ({uid})")
-            await cog.commit()
-            return f"turned RAID MODE on for {mins} minute(s). New joins are blocked"
-        await cog.set_raid(guild, cfg, None, f"Dashboard ({uid})")
-        await cog.commit()
-        return "turned raid mode off"
-
-    # ---- AutoMod ----
-    async def _am_ready(self):
-        cog, am = self._automod()
-        if cog is None or am is None:
-            raise DashError("AutoMod is not available right now.", 503, "unavailable")
-        return cog, am
-
-    async def a_am_toggle(self, guild, uid, p) -> str:
-        cog, am = await self._am_ready()
-        on = bool(p.get("on"))
-        await am.set_master(guild.id, on)
-        if on:
-            self._schedule_am_sync(guild, am)
-        return "turned AutoMod ON" if on else "turned AutoMod OFF"
-
-    async def a_am_filter(self, guild, uid, p) -> str:
-        cog, am = await self._am_ready()
-        key, on = str(p.get("key") or ""), bool(p.get("on"))
-        if key not in am.ALL_FILTERS:
-            raise DashError("Unknown module.")
-        await am.set_filter(guild.id, key, enabled=on)
-        self._schedule_am_sync(guild, am)
-        return f"turned **{key}** {'on' if on else 'off'}"
-
-    async def a_am_punish(self, guild, uid, p) -> str:
-        cog, am = await self._am_ready()
-        key, value = str(p.get("key") or ""), str(p.get("value") or "")
-        if value not in am.PUNISHMENT_TYPES:
-            raise DashError("Unknown punishment.")
-        if key == "all":
-            await am.set_punishment_many(guild.id, am.PUNISHABLE_FILTERS, value)
-            am._cfg_invalidate()
-            what = "every module"
-        elif key in am.PUNISHABLE_FILTERS:
-            await am.set_filter(guild.id, key, punishment=value)
-            what = key
-        else:
-            raise DashError("That module always uses its own fixed punishment.")
-        return f"set the punishment for **{what}** to **{value}**"
-
-    async def a_am_log(self, guild, uid, p) -> str:
-        cog, am = await self._am_ready()
-        cid = p.get("channel_id")
-        if cid in (None, "", "none"):
-            await am.set_log_channel(guild.id, None)
-            return "reset the AutoMod log channel"
-        ch = guild.get_channel(_sid(cid) or 0)
-        if not isinstance(ch, discord.TextChannel):
-            raise DashError("Pick a text channel from this server.")
-        if not ch.permissions_for(guild.me).send_messages:
-            raise DashError(f"I can not send messages in #{ch.name}.", 409, "bot_perms")
-        await am.set_log_channel(guild.id, ch.id)
-        return f"set the AutoMod log channel to **#{ch.name}**"
-
-    async def a_am_word_add(self, guild, uid, p) -> str:
-        cog, am = await self._am_ready()
-        word = str(p.get("word") or "").strip().lower()[:40]
-        if not word:
-            raise DashError("Type a word first.")
-        if len(await am.get_blacklist(guild.id)) >= 200:
-            raise DashError("The blacklist is full (200 words). Remove some first.", 409, "limit")
-        import aiosqlite
-        async with aiosqlite.connect(am.DB_PATH) as db:
-            await db.execute("INSERT OR IGNORE INTO automod_blacklist (guild_id, word) VALUES (?,?)",
-                             (guild.id, word))
-            await db.commit()
-        am._cfg_invalidate()
-        self._schedule_am_sync(guild, am)
-        return f"added **{word}** to the blacklist"
-
-    async def a_am_word_remove(self, guild, uid, p) -> str:
-        cog, am = await self._am_ready()
-        word = str(p.get("word") or "").strip().lower()[:40]
-        if not word:
-            raise DashError("Pick a word to remove.")
-        import aiosqlite
-        async with aiosqlite.connect(am.DB_PATH) as db:
-            await db.execute("DELETE FROM automod_blacklist WHERE guild_id=? AND word=?", (guild.id, word))
-            await db.commit()
-        am._cfg_invalidate()
-        self._schedule_am_sync(guild, am)
-        return f"removed **{word}** from the blacklist"
-
-    async def a_preset_apply(self, guild, uid, p) -> str:
-        name = str(p.get("name") or "")
-        preset = PRESETS.get(name)
-        if preset is None:
-            raise DashError("Unknown preset.")
-        cog, am = await self._am_ready()
-        filters = list(am.ALL_FILTERS) if preset["automod"] == "all" else list(preset["automod"])
-        await am.set_master(guild.id, True)
-        await am.set_enabled_many(guild.id, set(filters))
-        await am.set_punishment_many(guild.id, am.PUNISHABLE_FILTERS, preset["punish"])
-        am._cfg_invalidate()
-        self._schedule_am_sync(guild, am)
-        applied = ["AutoMod"]
-        # Antinuke and Anti-Raid are optional: skipped quietly when not set up or not premium.
-        try:
-            await self.a_an_module(guild, uid, {"key": "all", "on": True})
-            await self.a_an_punish(guild, uid, {"key": "all", "value": preset["an_punish"]})
-            applied.append("Antinuke")
-        except DashError:
-            pass
-        try:
-            await self.a_ar_toggle(guild, uid, {"on": True})
-            applied.append("Anti-Raid")
-        except DashError:
-            pass
-        return f"applied the **{name}** preset: " + ", ".join(applied)
-
-    # ---- Verification ----
-    async def a_vf_set(self, guild, uid, p) -> str:
-        return await self._vf("dash_set", guild, p)
-
-    async def a_vf_setup(self, guild, uid, p) -> str:
-        preset = str(p.get("preset") or "") or None
-        return await self._vf("dash_setup", guild, str(p.get("mode") or ""), p.get("lock") is not False, p.get("web") is not False, preset)
-
-    async def a_vf_finish(self, guild, uid, p) -> str:
-        return await self._vf("dash_finish", guild)
-
-    async def a_vf_post(self, guild, uid, p) -> str:
-        return await self._vf("dash_post", guild)
-
-    async def a_vf_force(self, guild, uid, p) -> str:
-        target = _sid(p.get("id"))
-        if target is None:
-            raise DashError("Enter a valid member ID (the long number).")
-        return await self._vf("dash_force", guild, target)
-
-    async def a_vf_unverify(self, guild, uid, p) -> str:
-        target = _sid(p.get("id"))
-        if target is None:
-            raise DashError("Enter a valid member ID (the long number).")
-        return await self._vf("dash_unverify", guild, target)
-
-    async def a_vf_review(self, guild, uid, p) -> str:
-        target = _sid(p.get("id"))
-        if target is None:
-            raise DashError("Pick a member first.")
-        return await self._vf("dash_review", guild, target, p.get("approve") is True)
-
-    # action -> (handler, who may call it)
-    ACTIONS: Dict[str, Tuple[Any, Tuple[str, ...]]] = {
-        "an.toggle":    (a_an_toggle,    ("owner", "extra")),
-        "an.module":    (a_an_module,    ("owner", "extra")),
-        "an.punish":    (a_an_punish,    ("owner", "extra")),
-        "an.log":       (a_an_log,       ("owner", "extra")),
-        "an.wl.add":    (a_an_wl_add,    ("owner", "extra")),
-        "an.wl.remove": (a_an_wl_remove, ("owner", "extra")),
-        "an.wl.set":    (a_an_wl_set,    ("owner", "extra")),
-        "an.eo.add":    (a_an_eo_add,    ("owner",)),
-        "an.eo.remove": (a_an_eo_remove, ("owner",)),
-        "ar.toggle":    (a_ar_toggle,    ("owner",)),
-        "ar.module":    (a_ar_module,    ("owner",)),
-        "ar.set":       (a_ar_set,       ("owner",)),
-        "ar.action":    (a_ar_action,    ("owner",)),
-        "ar.autolock":  (a_ar_autolock,  ("owner",)),
-        "ar.log":       (a_ar_log,       ("owner",)),
-        "ar.wl.add":    (a_ar_wl_add,    ("owner",)),
-        "ar.wl.remove": (a_ar_wl_remove, ("owner",)),
-        "ar.raidmode":  (a_ar_raidmode,  ("owner", "extra")),
-        "am.toggle":      (a_am_toggle,      ("owner", "extra")),
-        "am.filter":      (a_am_filter,      ("owner", "extra")),
-        "am.punish":      (a_am_punish,      ("owner", "extra")),
-        "am.log":         (a_am_log,         ("owner", "extra")),
-        "am.word.add":    (a_am_word_add,    ("owner", "extra")),
-        "am.word.remove": (a_am_word_remove, ("owner", "extra")),
-        "preset.apply":   (a_preset_apply,   ("owner",)),
-        "vf.set":         (a_vf_set,         ("owner", "extra", "admin")),
-        "vf.setup":       (a_vf_setup,       ("owner", "extra", "admin")),
-        "vf.post":        (a_vf_post,        ("owner", "extra", "admin")),
-        "vf.finish":      (a_vf_finish,      ("owner", "extra", "admin")),
-        "vf.review":      (a_vf_review,      ("owner", "extra", "admin")),
-        "vf.force":       (a_vf_force,       ("owner", "extra", "admin")),
-        "vf.unverify":    (a_vf_unverify,    ("owner", "extra", "admin")),
-    }
-
-    # ── http entry point ───────────────────────────────────────────
-    async def handle(self, request: web.Request) -> web.Response:
-        op = request.match_info.get("op", "")
-        try:
-            body = await request.read()
-            self._verify(request, body)
-            try:
-                data = json.loads(body.decode("utf-8") or "{}")
-            except (ValueError, UnicodeDecodeError):
-                raise DashError("Invalid request.")
-            if not isinstance(data, dict):
-                raise DashError("Invalid request.")
-            if op == "ping":
-                return self._json({"ok": True, "bot": str(self.bot.user.id) if self.bot.user else None,
-                                   "ready": self.bot.is_ready(), "guilds": len(self.bot.guilds)})
-            uid = _sid(data.get("user_id"))
-            if uid is None:
-                raise DashError("Missing user.")
-            self._rate(uid, "write" if op == "act" else "verify" if op.startswith("v_") else "read")
-            if not self.bot.is_ready():
-                raise DashError("Homura is still starting up. Try again in a moment.", 503, "starting")
-            handlers = {"guilds": self.op_guilds, "guild": self.op_guild,
-                        "members": self.op_members, "act": self.op_act,
-                        "audit": self.op_audit, "profile": self.op_profile,
-                        "v_info": self.op_v_info, "v_start": self.op_v_start, "v_submit": self.op_v_submit}
-            fn = handlers.get(op)
-            if fn is None:
-                raise DashError("Unknown request.", 404, "not_found")
-            return self._json({"ok": True, **(await fn(data))})
-        except DashError as e:
-            return self._json({"ok": False, "error": e.msg, "code": e.code}, e.status)
-        except Exception:
-            log.exception("dashboard: unexpected error in %s", op)
-            return self._json({"ok": False, "error": "Something went wrong on the bot. Nothing was lost, please try again.",
-                               "code": "server_error"}, 500)
-
-
-_KEEP_STATE = ("_nonces", "_hits", "_locks", "_user_cache", "_act_last", "_audit_pend", "_am_sync_pending")
-
-
-def ensure_api(bot) -> DashboardAPI:
-    """Create the API object once. The web route always looks it up on the bot, so it can be swapped."""
-    api = getattr(bot, "dashboard_api", None)
-    if api is None:
-        api = DashboardAPI(bot)
-        bot.dashboard_api = api
-        if SECRET:
-            print("  [dashboard_api] ready (POST /api/dash/*)")
-        else:
-            print("  [dashboard_api] DASHBOARD_SECRET is not set, the dashboard is OFF")
-    return api
-
-
-def reload_api(bot) -> DashboardAPI:
-    """Pick up new code for this file without restarting the bot. Keeps replay, rate and cooldown state."""
-    import importlib
-    old = getattr(bot, "dashboard_api", None)
-    mod = importlib.reload(sys.modules[__name__])
-    new = mod.DashboardAPI(bot)
-    if old is not None:
-        for name in _KEEP_STATE:
-            if name in old.__dict__:
-                new.__dict__[name] = old.__dict__[name]
-    bot.dashboard_api = new
-    print("  [dashboard_api] reloaded")
-    return new
-
-
-def register_routes(app: web.Application, bot) -> DashboardAPI:
-    """Called by cogs/stats_api.py when it builds its web app."""
-    api = DashboardAPI(bot)
-    app.router.add_post("/api/dash/{op}", api.handle)
-    bot.dashboard_api = api
-    if SECRET:
-        print("  [dashboard_api] routes ready (POST /api/dash/*)")
-    else:
-        print("  [dashboard_api] DASHBOARD_SECRET is not set, the dashboard is OFF")
-    return api
-
-
-async def setup(bot):
-    """Nothing to load: the routes are attached by stats_api. Present only so loading this file as a cog never fails."""
-    return None
+function needsLogin(d){return d._status===401&&(d.code==="login"||!d.code)}
+
+async function boot(){
+ if(!GID){S.phase="badlink";render();return}
+ render();
+ let me=null;
+ try{const r=await fetch("/api/me",{credentials:"same-origin",cache:"no-store"});me=await r.json()}catch(e){}
+ S.me=me||{configured:false,loginReady:false,botReady:false,loggedIn:false};
+ try{
+  const u=new URL(location.href);
+  if(u.searchParams.get("error")){S.loginErr=u.searchParams.get("error");u.searchParams.delete("error");history.replaceState(null,"",u.pathname+(u.search?u.search:""))}
+ }catch(e){}
+ if(!S.me.configured){S.phase="setup";render();return}
+ if(!S.me.loggedIn){S.phase="login";render();return}
+ await loadInfo();
+}
+
+async function loadInfo(){
+ S.phase="loading";S.err=null;render();
+ const d=await api("info");
+ if(needsLogin(d)){S.me.loggedIn=false;S.phase="login";render();return}
+ if(!d.ok){S.phase="error";S.err=d;render();return}
+ S.info=d;S.phase="info";render();
+}
+
+async function startChallenge(){
+ if(S.busy)return;S.busy=true;render();
+ const d=await api("start");
+ S.busy=false;
+ if(needsLogin(d)){S.me.loggedIn=false;S.phase="login";render();return}
+ if(!d.ok){
+  if(["already","off","not_ready","pending","not_member"].indexOf(d.code)>-1){await loadInfo();return}
+  S.phase="info";S.err=d;render();return
+ }
+ S.challenge=d.challenge;S.phase="challenge";S.challengeErr=null;render();
+}
+
+async function submitChallenge(answer){
+ if(S.busy)return;S.busy=true;render();
+ const d=await api("submit",{cid:S.challenge.cid,answer});
+ S.busy=false;
+ if(needsLogin(d)){S.me.loggedIn=false;S.phase="login";render();return}
+ if(!d.ok){
+  if(d.code==="expired"){S.challengeErr="That check expired. Here's a new one.";await startChallenge();return}
+  if(["already","off","not_ready","pending","not_member"].indexOf(d.code)>-1){await loadInfo();return}
+  S.challengeErr=d.error||"That didn't work. Please try again.";render();return
+ }
+ if(d.result==="wrong"){S.challengeErr=(d.message||"That's not right.")+(d.left?" ("+d.left+" "+(d.left===1?"try":"tries")+" left.)":"");if(d.challenge)S.challenge=d.challenge;render();return}
+ if(d.result==="locked"){S.phase="locked";S.lockMsg=d.message;render();return}
+ if(d.result==="pending"){S.phase="pendingSent";S.sentMsg=d.message;render();return}
+ if(d.result==="verified"){S.phase="verified";S.successMsg=d.message;render();return}
+}
+
+function loginUrl(){return "/api/auth/login?next="+encodeURIComponent("/verify.html?g="+GID)}
+
+function viewLoading(label){return dial(84)+'<p class="sub">'+esc(label||"One moment\u2026")+'</p>'}
+
+function viewBadLink(){
+ return '<div class="card"><h1>This link isn\'t valid</h1><p class="sub">The verification link is missing its server, or the id in it isn\'t right. Please use the link your server gave you, or ask a moderator for a fresh one.</p><a class="btn ghost" href="/">Back to Homura</a></div>';
+}
+
+function viewSetup(){
+ const m=S.me||{};
+ let help='<details style="text-align:left;margin-top:16px;color:var(--dim);font-size:13px"><summary style="cursor:pointer;color:var(--muted)">I own this site: how do I finish setup?</summary><ol style="padding-left:18px;line-height:1.7">';
+ if(!m.loginReady)help+='<li>In Vercel, add <code>DISCORD_CLIENT_SECRET</code> and <code>SESSION_SECRET</code> (32+ random characters) under Environment Variables.</li>';
+ if(!m.botReady)help+='<li>Add <code>BOT_API_SECRET</code> (same value as <code>DASHBOARD_SECRET</code> in the bot\'s .env) and <code>BOT_API_URL</code>.</li>';
+ help+='<li>Redeploy, then reload this page.</li></ol></details>';
+ return '<div class="card"><h1>Verification isn\'t set up yet</h1><p class="sub">The website owner hasn\'t finished connecting the dashboard'+(!m.loginReady?' (Discord login)':'')+(!m.botReady?' (bot connection)':'')+'. Please check back soon, or tell a moderator.</p>'+help+'</div>';
+}
+
+function viewLogin(){
+ return '<div class="card"><h1>Verify your Discord account</h1><p class="sub">Log in with Discord so Homura can confirm it\'s really you, then you can complete the check for this server.</p>'
+ +(S.loginErr?'<div class="banner bad" role="alert">'+esc(LOGIN_ERR[S.loginErr]||"Login failed.")+'</div>':'')
+ +'<a class="btn" href="'+loginUrl()+'">'+I.discord+'Connect Discord</a>'
+ +'<p class="fine" style="margin-top:16px">We only read your Discord id, name and avatar to check you against this server. Nothing is posted for you.</p></div>';
+}
+
+function viewError(){
+ const e=S.err||{};
+ return '<div class="card"><h1>Something went wrong</h1><div class="banner bad" role="alert">'+esc(e.error||"Homura couldn't be reached right now.")+'</div><button class="btn" data-go="retry">Try again</button></div>';
+}
+
+const STATUS_CARD={
+ not_member:{title:"Join the server first",body:"You need to be a member of this server before you can verify. Join, then come back here.",action:"Open Discord"},
+ off:{title:"Verification is off",body:"This server has verification turned off right now. Please check back later or ask a moderator.",action:null},
+ not_ready:{title:"Still being set up",body:"This server hasn't finished setting up verification yet. Please tell a moderator.",action:null},
+ verified:{title:"You're already verified",body:"Nothing left to do here \u2014 you already have access.",action:"Open Discord"},
+ pending:{title:"Request sent",body:"Your request is waiting for a moderator to review. You'll get access once it's approved.",action:null}
+};
+
+function viewInfo(){
+ const d=S.info,g=d.guild,st=d.status;
+ let head='<div class="ghead">'+srvIcon(g)+'<div class="t"><b>'+esc(g.name)+'</b><span>'+Number(g.members||0).toLocaleString()+' members</span></div></div>';
+ if(st!=="ready"){
+  const c=STATUS_CARD[st]||{title:"Not available",body:"This check isn't available right now.",action:null};
+  return '<div class="card">'+head+'<h1>'+esc(c.title)+'</h1><p class="sub">'+esc(c.body)+'</p>'
+   +(c.action?'<a class="btn" href="'+esc(d.discordUrl)+'" target="_blank" rel="noopener">'+c.action+'</a>':'')
+   +'<button class="btn ghost" style="margin-top:10px" data-go="refresh">Refresh</button></div>';
+ }
+ let warn="";
+ if(d.needsAvatar)warn+='<div class="banner warn">Please set a profile picture on your Discord account, then refresh this page.</div>';
+ if(d.accountDaysLeft)warn+='<div class="banner warn">Your Discord account needs to be '+d.accountDaysLeft+' more day'+(d.accountDaysLeft===1?"":"s")+' old before you can verify here.</div>';
+ const blocked=!!(d.needsAvatar||d.accountDaysLeft);
+ const err=S.err?'<div class="banner bad" role="alert">'+esc(S.err.error||"That didn't work.")+'</div>':"";
+ return '<div class="card">'+head+'<h1>'+md(d.title)+'</h1><p class="sub">'+md(d.description)+'</p>'
+  +(d.kind==="rules"&&d.rulesText?'<div class="rulesbox">'+md(d.rulesText)+'</div>':"")
+  +warn+err
+  +'<button class="btn" data-go="start"'+(blocked?" disabled":"")+'>'+I.check+'<span>'+(d.kind==="manual"?"Request access":"Verify")+'</span></button>'
+  +(d.count!=null?'<p class="counter"><b>'+Number(d.count).toLocaleString()+'</b> members verified</p>':"")
+  +'</div>';
+}
+
+function viewChallenge(){
+ const c=S.challenge,err=S.challengeErr?'<div class="banner bad" role="alert">'+esc(S.challengeErr)+'</div>':"";
+ let body="",foot="";
+ if(c.kind==="button"){
+  body='<p class="sub">Press the button to confirm you\'re not a bot.</p>';
+  foot='<button class="btn" data-go="submit-plain">'+I.check+'<span>Verify</span></button>';
+ }else if(c.kind==="manual"){
+  body='<p class="sub">Send a request. A moderator will review it.</p>';
+  foot='<button class="btn" data-go="submit-plain">Request access</button>';
+ }else if(c.kind==="rules"){
+  body='<label class="check"><input type="checkbox" id="rulesOk">I have read and accept the rules</label>';
+  foot='<button class="btn" id="rulesBtn" data-go="submit-rules" disabled>'+I.check+'<span>I accept</span></button>';
+ }else if(c.kind==="captcha"){
+  body='<img class="capimg" alt="Verification code" src="'+esc(c.image)+'">'
+   +'<input type="text" id="ans" maxlength="10" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Type the code">';
+  foot='<button class="btn" data-go="submit-input">'+I.check+'<span>Verify</span></button>';
+ }else if(c.kind==="math"){
+  body='<p class="prompt">'+esc(c.prompt)+'</p><input type="text" id="ans" inputmode="numeric" autocomplete="off" placeholder="Your answer">';
+  foot='<button class="btn" data-go="submit-input">'+I.check+'<span>Verify</span></button>';
+ }else if(c.kind==="word"){
+  body='<p class="sub">Type the secret word \u2014 check the server\u2019s rules or announcements.</p><input type="text" id="ans" autocomplete="off" placeholder="Secret word">';
+  foot='<button class="btn" data-go="submit-input">'+I.check+'<span>Verify</span></button>';
+ }else if(c.kind==="question"){
+  body='<p class="prompt">'+esc(c.prompt)+'</p><input type="text" id="ans" autocomplete="off" placeholder="Your answer">';
+  foot='<button class="btn" data-go="submit-input">'+I.check+'<span>Verify</span></button>';
+ }else if(c.kind==="slider"){
+  body='<div class="sliderWrap"><div class="sliderImg" id="slImg" style="aspect-ratio:'+c.w+'/'+c.h+'"><img src="'+esc(c.image)+'" style="width:100%;height:100%"><img id="slPiece" src="'+esc(c.piece)+'" style="width:'+c.p+'px;height:'+c.p+'px;top:'+(c.y/c.h*100)+'%;left:0"></div>'
+   +'<div class="sliderTrack" id="slTrack"><div class="sliderFill" id="slFill"></div><div class="sliderHandle" id="slHandle" tabindex="0" role="slider" aria-label="Slide to verify" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">'+I.drag+'</div></div><p class="sliderHint">Slide the piece into the gap</p></div>';
+  foot="";
+ }
+ return '<div class="card">'+err+body+foot+'</div>';
+}
+
+function viewLocked(){return '<div class="card"><h1>Paused</h1><p class="sub">'+esc(S.lockMsg||"Too many wrong answers. Please wait and try again.")+'</p><button class="btn ghost" data-go="refresh">Back</button></div>'}
+function viewPendingSent(){return '<div class="card"><h1>Request sent</h1><p class="sub">'+esc(S.sentMsg||"A moderator will review it.")+'</p></div>'}
+function viewVerified(){
+ return '<div class="card"><h1>You\'re verified \uD83C\uDF89</h1><p class="sub">'+md(S.successMsg||"Welcome in.")+'</p>'
+  +(S.info&&S.info.discordUrl?'<a class="btn" href="'+esc(S.info.discordUrl)+'" target="_blank" rel="noopener">Open Discord</a>':"")+'</div>';
+}
+
+function render(){
+ const app=$("#app");
+ let h="";
+ if(S.phase==="boot"||S.phase==="loading")h=viewLoading(S.phase==="loading"?"Checking this server\u2026":"One moment\u2026");
+ else if(S.phase==="badlink")h=viewBadLink();
+ else if(S.phase==="setup")h=viewSetup();
+ else if(S.phase==="login")h=viewLogin();
+ else if(S.phase==="error")h=viewError();
+ else if(S.phase==="info")h=viewInfo();
+ else if(S.phase==="challenge")h=viewChallenge();
+ else if(S.phase==="locked")h=viewLocked();
+ else if(S.phase==="pendingSent")h=viewPendingSent();
+ else if(S.phase==="verified")h=viewVerified();
+ app.innerHTML=h;
+ if(S.busy)app.querySelectorAll(".btn").forEach(b=>{b.disabled=true;if(b.dataset.go==="start"||(b.dataset.go&&b.dataset.go.indexOf("submit")===0))b.classList.add("busy")});
+ if(S.phase==="challenge"&&S.challenge&&S.challenge.kind==="rules"){
+  const cb=$("#rulesOk"),bt=$("#rulesBtn");
+  if(cb&&bt)cb.addEventListener("change",()=>{bt.disabled=!cb.checked});
+ }
+ if(S.phase==="challenge"&&S.challenge&&S.challenge.kind==="slider")setupSlider();
+ const ans=$("#ans");if(ans)ans.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();doSubmitInput()}});
+}
+
+function doSubmitInput(){const a=$("#ans");submitChallenge(a?a.value:"")}
+
+document.addEventListener("click",e=>{
+ const t=e.target.closest("[data-go]");if(!t)return;
+ const go=t.dataset.go;
+ if(go==="retry")return loadInfo();
+ if(go==="refresh")return loadInfo();
+ if(go==="start")return startChallenge();
+ if(go==="submit-plain")return submitChallenge("");
+ if(go==="submit-rules")return submitChallenge("accept");
+ if(go==="submit-input")return doSubmitInput();
+});
+
+function setupSlider(){
+ const track=$("#slTrack"),handle=$("#slHandle"),piece=$("#slPiece"),fill=$("#slFill"),c=S.challenge;
+ if(!track||!handle)return;
+ const scale=()=>track.clientWidth/c.w;
+ const maxLeft=()=>Math.max(0,(c.w-c.p)*scale());
+ const setX=px=>{const x=Math.max(0,Math.min(maxLeft(),px));handle.style.left=x+"px";piece.style.left=(x/scale())+"px";fill.style.width=(x+handle.offsetWidth/2)+"px";handle.setAttribute("aria-valuenow",Math.round(x/(maxLeft()||1)*100)||0);return x};
+ handle.style.width=handle.style.height=(c.p*scale())+"px";
+ setX(0);
+ let dragging=false,startClientX=0,startLeft=0,moves=0,t0=0;
+ const down=e=>{dragging=true;moves=0;t0=Date.now();startClientX=(e.touches?e.touches[0].clientX:e.clientX);startLeft=parseFloat(handle.style.left)||0;if(handle.setPointerCapture&&e.pointerId!=null)try{handle.setPointerCapture(e.pointerId)}catch(err){}};
+ const move=e=>{if(!dragging)return;const cx=(e.touches?e.touches[0].clientX:e.clientX);setX(startLeft+(cx-startClientX));moves++};
+ const up=()=>{if(!dragging)return;dragging=false;const finalX=parseFloat(handle.style.left)||0;const realX=Math.round(finalX/scale());const ms=Date.now()-t0;submitChallenge(realX+"|"+Math.max(ms,210)+"|"+Math.max(moves,3))};
+ handle.addEventListener("pointerdown",down);window.addEventListener("pointermove",move);window.addEventListener("pointerup",up);
+ handle.addEventListener("touchstart",down,{passive:true});window.addEventListener("touchmove",move,{passive:true});window.addEventListener("touchend",up);
+ handle.addEventListener("keydown",e=>{
+  const step=8*scale();
+  if(e.key==="ArrowRight"){e.preventDefault();setX((parseFloat(handle.style.left)||0)+step)}
+  else if(e.key==="ArrowLeft"){e.preventDefault();setX((parseFloat(handle.style.left)||0)-step)}
+  else if(e.key==="Enter"||e.key===" "){e.preventDefault();up()}
+ });
+}
+
+boot();
+</script>
+</body>
+</html>
