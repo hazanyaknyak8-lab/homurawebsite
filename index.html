@@ -973,6 +973,283 @@ body.busy .dd{pointer-events:none;opacity:.6}
 #hm-pre .dots i:nth-child(n+9){display:none}
 #hm-pre .bar{height:5px}
 </style>
+<style id="hm-shell">
+/* ===== HOMURA SHELL: left sidebar + one page at a time (no long scroll) ===== */
+:root{--sw:272px;--hm-gold:#fde68a;--hm-glow:rgba(167,139,250,.55)}
+html.hm-app,html.hm-app body{height:100%;overflow:hidden!important;scroll-behavior:auto}
+html.hm-app body::before{display:none}
+html.hm-app .sp{left:var(--sw);z-index:75}
+
+/* ---------- sidebar ---------- */
+#hmSide{position:fixed;z-index:70;left:0;top:0;bottom:0;width:var(--sw);display:flex;flex-direction:column;
+  padding:16px 14px 12px;overflow:hidden;
+  background:
+   radial-gradient(240px 220px at 0% 0%,rgba(139,92,246,.30),transparent 70%),
+   radial-gradient(260px 260px at 100% 100%,rgba(240,171,252,.12),transparent 70%),
+   linear-gradient(180deg,rgba(19,11,40,.95),rgba(8,5,18,.97));
+  border-right:1px solid rgba(183,156,255,.14);
+  -webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+#hmSide::after{content:"";position:absolute;top:0;bottom:0;right:-1px;width:2px;pointer-events:none;
+  background:linear-gradient(180deg,transparent,rgba(183,156,255,.95),rgba(240,171,252,.8),transparent);
+  background-size:100% 260%;animation:hmEdge 7s linear infinite;filter:blur(.4px)}
+@keyframes hmEdge{0%{background-position:0 -160%}100%{background-position:0 160%}}
+#hmSide .hm-gear{position:absolute;left:-110px;bottom:-110px;width:340px;height:340px;opacity:.10;pointer-events:none;animation:hmSpin 120s linear infinite}
+#hmSide .hm-gear.g2{left:auto;right:-70px;bottom:120px;width:170px;height:170px;opacity:.07;animation-duration:70s;animation-direction:reverse}
+@keyframes hmSpin{to{transform:rotate(360deg)}}
+
+.hm-brand{position:relative;display:flex;align-items:center;gap:12px;padding:6px 8px 14px;margin-bottom:6px;border-bottom:1px solid rgba(183,156,255,.12);color:#fff}
+.hm-brand .brand-av{width:50px;height:50px;position:relative;z-index:1;box-shadow:0 0 0 2px rgba(183,156,255,.85),0 0 26px -2px rgba(139,92,246,.95)}
+.hm-brand .gem{position:absolute;left:34px;bottom:8px;width:16px;height:16px;z-index:2;transform:rotate(45deg);border-radius:3px 7px 3px 7px;
+  background:linear-gradient(135deg,#e9d5ff,#8b5cf6 55%,#4c1d95);box-shadow:0 0 14px 2px rgba(167,139,250,.9);animation:hmGem 3.2s ease-in-out infinite}
+@keyframes hmGem{0%,100%{filter:brightness(1)}50%{filter:brightness(1.45)}}
+.hm-brand b{display:block;font:800 22px/1.05 var(--f-display);letter-spacing:-.01em;
+  background:linear-gradient(180deg,#fff,#cdb8ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hm-brand small{display:block;margin-top:5px;font:500 10px/1 var(--f-mono);letter-spacing:.34em;color:var(--accent-2);opacity:.9}
+
+.hm-chip{display:flex;align-items:center;gap:8px;margin:10px 2px 4px;padding:8px 12px;border-radius:12px;
+  background:rgba(139,92,246,.08);border:1px solid rgba(183,156,255,.16);font:600 11px var(--f-mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.hm-chip i{width:8px;height:8px;border-radius:50%;background:var(--dim);box-shadow:0 0 0 3px rgba(138,129,170,.15);flex:none}
+.hm-chip[data-s="online"] i{background:var(--good);box-shadow:0 0 0 3px rgba(52,211,153,.18),0 0 12px var(--good);animation:hmBlink 2s infinite}
+.hm-chip[data-s="offline"] i{background:var(--bad);box-shadow:0 0 0 3px rgba(251,113,133,.16)}
+.hm-chip em{margin-left:auto;font-style:normal;color:var(--accent-2);letter-spacing:.04em}
+@keyframes hmBlink{50%{opacity:.45}}
+
+html body #hmSide #navLinks{position:static!important;opacity:1!important;visibility:visible!important;transform:none!important;
+  display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:2px!important;
+  flex:1 1 auto;min-height:0;margin:0!important;padding:6px 0 8px!important;overflow-y:auto;overflow-x:hidden;
+  background:none!important;border:0!important;box-shadow:none!important;
+  scrollbar-width:none}
+#hmSide #navLinks::-webkit-scrollbar{display:none}
+.hm-lbl{padding:12px 12px 5px;font:600 10px var(--f-mono);letter-spacing:.3em;color:var(--dim);text-transform:uppercase;display:flex;align-items:center;gap:8px}
+.hm-lbl::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,rgba(183,156,255,.2),transparent)}
+html body #hmSide #navLinks a.hm-l{position:relative;display:flex;align-items:center;gap:12px;padding:10px 12px!important;border-radius:13px!important;
+  color:var(--muted);font:600 14.5px/1.1 var(--f-body);letter-spacing:.005em;border:1px solid transparent;
+  transition:background .25s,color .25s,transform .25s,border-color .25s}
+html body #hmSide #navLinks a.hm-l svg{width:19px;height:19px;flex:none;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;opacity:.9;transition:transform .3s,filter .3s}
+html body #hmSide #navLinks a.hm-l .k{margin-left:auto;font:500 10px var(--f-mono);color:var(--dim);letter-spacing:.08em;opacity:.7}
+html body #hmSide #navLinks a.hm-l:hover{background:rgba(255,255,255,.06)!important;color:#fff;transform:translateX(3px)}
+html body #hmSide #navLinks a.hm-l:hover svg{transform:scale(1.12) rotate(-4deg)}
+html body #hmSide #navLinks a.hm-l.on{color:#fff!important;text-shadow:none!important;
+  background:linear-gradient(90deg,rgba(139,92,246,.42),rgba(139,92,246,.10) 70%,rgba(139,92,246,.02))!important;
+  border-color:rgba(183,156,255,.28);box-shadow:0 8px 24px -14px rgba(139,92,246,.9),inset 0 0 0 1px rgba(255,255,255,.03)}
+html body #hmSide #navLinks a.hm-l.on svg{filter:drop-shadow(0 0 6px var(--hm-glow));color:#e9d5ff}
+html body #hmSide #navLinks a.hm-l.on::before{content:"";position:absolute;left:-15px;top:50%;width:11px;height:11px;margin-top:-5.5px;transform:rotate(45deg);
+  border-radius:2px 6px 2px 6px;background:linear-gradient(135deg,#f5e8ff,#8b5cf6 60%,#4c1d95);box-shadow:0 0 14px 2px rgba(167,139,250,.95)}
+html body #hmSide #navLinks a.hm-l.pl{color:var(--hm-gold)}
+html body #hmSide #navLinks a.hm-l.pl .k{color:var(--hm-gold);opacity:.8}
+html body #hmSide #navLinks a.hm-l.pl.on{background:linear-gradient(90deg,rgba(251,191,36,.22),rgba(139,92,246,.10) 70%,transparent)!important;border-color:rgba(253,230,138,.3)}
+
+.hm-bot{position:relative;z-index:1;display:grid;gap:8px;padding-top:10px;border-top:1px solid rgba(183,156,255,.12)}
+.hm-bot .btn{width:100%;justify-content:center;text-align:center;padding:11px 14px!important;font-size:14px!important;margin:0!important}
+.hm-bot .row{display:flex;align-items:center;gap:8px}
+.hm-bot .row .fx{margin:0!important}
+.hm-bot .legal-l{display:flex;flex-wrap:wrap;gap:2px 12px;margin-left:auto;font:500 11px var(--f-body);color:var(--dim)}
+.hm-bot .legal-l a{color:var(--dim)}.hm-bot .legal-l a:hover{color:#fff}
+#hmSide .fx-btn{width:40px;height:40px}
+#hmSide .fx-pop{right:auto!important;left:0!important;top:auto!important;bottom:calc(100% + 10px)!important}
+
+/* ---------- mobile top bar ---------- */
+.hm-top{display:none}
+#hmShade{display:none}
+
+/* ---------- stage: one page at a time ---------- */
+html.hm-app main.hm-stage{position:fixed;left:var(--sw);right:0;top:0;bottom:0;z-index:5;overflow-y:auto;overflow-x:hidden;
+  overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#5b3fb0 transparent;outline:0}
+html.hm-app main.hm-stage::-webkit-scrollbar{width:9px}
+html.hm-app main.hm-stage::-webkit-scrollbar-thumb{background:linear-gradient(#6d4bd1,#4c2f94);border-radius:9px;border:2px solid transparent;background-clip:padding-box}
+html.hm-app main.hm-stage::after{content:attr(data-kanji);position:fixed;right:clamp(14px,3vw,48px);top:8vh;z-index:0;pointer-events:none;
+  writing-mode:vertical-rl;font:900 clamp(70px,11vw,170px)/1 "Noto Serif JP","Yu Mincho","Hiragino Mincho ProN",serif;letter-spacing:.12em;
+  color:transparent;-webkit-text-stroke:1px rgba(183,156,255,.17);opacity:.9;transition:opacity .4s}
+.hm-page{display:none;position:relative;z-index:1;min-height:100%}
+.hm-page.on{display:block;animation:hmIn .6s cubic-bezier(.2,.8,.2,1) both}
+@keyframes hmIn{from{opacity:0;transform:translateY(22px) scale(.992);filter:blur(10px)}to{opacity:1;transform:none;filter:blur(0)}}
+.hm-page .wrap{max-width:1180px;padding-inline:clamp(18px,3.2vw,44px)}
+html.hm-app .hm-page .sec{padding-block:clamp(24px,4.6vh,46px)!important}
+html.hm-app .hm-page .sec-head{margin-bottom:clamp(14px,2.6vh,24px)}
+html.hm-app .hm-page .sec-head h2{font-size:clamp(26px,3.1vw,38px)}
+html.hm-app .hm-page .sec-head p.lede{margin-top:8px}
+html.hm-app .toc{top:16px!important;max-height:calc(100vh - 40px);overflow:auto}
+html.hm-app [id]{scroll-margin-top:16px}
+
+/* time-stop ring on every page change */
+#hmRing{position:fixed;z-index:6;left:calc(var(--sw) + (100vw - var(--sw))/2);top:50%;width:80px;height:80px;margin:-40px 0 0 -40px;border-radius:50%;pointer-events:none;opacity:0;
+  border:2px solid rgba(196,171,255,.9);box-shadow:0 0 40px 6px rgba(139,92,246,.6),inset 0 0 30px rgba(139,92,246,.4)}
+#hmRing.go{animation:hmRing .85s cubic-bezier(.15,.7,.2,1)}
+@keyframes hmRing{0%{opacity:.95;transform:scale(.2)}100%{opacity:0;transform:scale(26)}}
+
+/* ---------- Home ---------- */
+.hm-page[data-page="home"].on{display:flex;flex-direction:column;justify-content:center}
+html.hm-app .hero{padding-block:clamp(20px,5vh,54px) clamp(8px,2vh,20px)!important}
+html.hm-app .hero h1{font-size:clamp(38px,5.6vw,72px)}
+html.hm-app .hero .sub{margin-top:clamp(10px,2vh,20px)}
+.hm-quote{position:relative;z-index:1;margin-top:clamp(14px,3vh,28px);padding-left:16px;border-left:2px solid var(--accent);color:var(--muted);font:italic 500 15px/1.6 var(--f-body);max-width:52ch}
+.hm-quote b{display:block;margin-top:4px;font:600 11px var(--f-mono);font-style:normal;letter-spacing:.24em;color:var(--accent-2);text-transform:uppercase}
+.hm-tiles{position:relative;z-index:1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;padding-block:6px clamp(20px,4vh,40px)}
+.hm-tile{position:relative;display:flex;flex-direction:column;gap:6px;padding:16px 16px 15px;border-radius:18px;overflow:hidden;color:var(--text);
+  background:linear-gradient(160deg,rgba(33,20,66,.78),rgba(14,9,28,.84));border:1px solid rgba(183,156,255,.18);
+  transition:transform .35s cubic-bezier(.2,.8,.2,1),border-color .3s,box-shadow .3s}
+.hm-tile::after{content:"";position:absolute;right:-30px;top:-30px;width:110px;height:110px;border-radius:50%;background:radial-gradient(closest-side,rgba(167,139,250,.35),transparent);opacity:.6;transition:opacity .3s,transform .5s}
+.hm-tile:hover{transform:translateY(-5px);border-color:rgba(196,171,255,.55);box-shadow:0 20px 40px -22px rgba(139,92,246,.95)}
+.hm-tile:hover::after{opacity:1;transform:scale(1.4)}
+.hm-tile .ti{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:rgba(139,92,246,.2);border:1px solid rgba(183,156,255,.25);color:#e9d5ff}
+.hm-tile .ti svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.hm-tile b{font:700 16px var(--f-display)}
+.hm-tile small{color:var(--dim);font-size:13px;line-height:1.4}
+
+/* ---------- Preview (Discord simulator) ---------- */
+#preview .pv-tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+#preview .dm{height:clamp(480px,calc(100vh - 330px),640px)!important;border-radius:20px;overflow:hidden;box-shadow:0 40px 90px -40px #000,0 0 0 1px rgba(183,156,255,.2),0 0 60px -20px rgba(139,92,246,.6)}
+
+/* ---------- Footer lives inside the Support page ---------- */
+html.hm-app .foot{margin-top:clamp(18px,4vh,40px);padding-block:26px 30px}
+
+/* ---------- phones / tablets: drawer ---------- */
+@media (max-width:960px){
+  :root{--sw:0px}
+  html.hm-app .sp{left:0}
+  .hm-top{position:fixed;z-index:68;left:0;right:0;top:0;height:58px;display:flex;align-items:center;gap:10px;padding:0 max(14px,env(safe-area-inset-right)) 0 max(14px,env(safe-area-inset-left));
+    background:rgba(10,6,22,.92);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-bottom:1px solid rgba(183,156,255,.14)}
+  .hm-top .brand{font-size:18px}
+  .hm-top .menu-btn{margin-left:auto!important;display:inline-flex!important}
+  #hmSide{width:min(86vw,320px);transform:translateX(-104%);transition:transform .38s cubic-bezier(.2,.8,.2,1);box-shadow:30px 0 80px -20px #000}
+  html.hm-drawer #hmSide{transform:none}
+  #hmShade{display:block;position:fixed;inset:0;z-index:66;background:rgba(4,2,10,.66);opacity:0;pointer-events:none;transition:opacity .3s}
+  html.hm-drawer #hmShade{opacity:1;pointer-events:auto}
+  html.hm-app main.hm-stage{left:0;top:58px}
+  html.hm-app main.hm-stage::after{top:70px;font-size:clamp(60px,20vw,110px);opacity:.55}
+  #hmRing{left:50%}
+  .hm-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #preview .dm{height:clamp(460px,calc(100vh - 280px),620px)!important}
+}
+@media (max-width:520px){.hm-tiles{gap:10px}.hm-tile{padding:13px}.hm-tile small{display:none}}
+@media (max-height:760px) and (min-width:961px){
+  .hm-brand{padding-bottom:8px}.hm-brand .brand-av{width:42px;height:42px}.hm-brand small{display:none}
+  html body #hmSide #navLinks a.hm-l{padding:7px 12px!important}.hm-lbl{padding-top:8px}.hm-chip{margin-top:6px;padding:6px 12px}
+}
+@media (prefers-reduced-motion:reduce){#hmSide::after,#hmSide .hm-gear,.hm-brand .gem{animation:none}.hm-page.on{animation:none}#hmRing{display:none}}
+html.fx-off #hmSide::after,html.fx-off #hmSide .hm-gear{animation:none}
+
+/* ---------- polish ---------- */
+html.hm-app .hero{overflow:visible!important}
+html.hm-app .hero::before,html.hm-app .hero::after{display:none!important}
+#preview .sec-head .lede{font-size:14.5px;max-width:78ch;margin-top:6px}
+#preview .pv-note{margin-top:10px;font-size:12.5px}
+#preview .dm{height:clamp(440px,calc(100vh - 318px),640px)!important}
+
+/* ---------- sub tabs (Premium) ---------- */
+.hm-sub{position:relative;z-index:2;display:flex;flex-wrap:wrap;gap:8px;max-width:1180px;margin:0 auto;padding:clamp(16px,3vh,28px) clamp(18px,3.2vw,44px) 0}
+.hm-sub button{appearance:none;cursor:pointer;display:inline-flex;align-items:center;gap:8px;padding:9px 18px;border-radius:999px;font:600 14px var(--f-body);color:var(--muted);
+  background:rgba(23,16,40,.7);border:1px solid rgba(183,156,255,.2);transition:all .25s}
+.hm-sub button:hover{color:#fff;border-color:rgba(183,156,255,.5)}
+.hm-sub button[aria-selected="true"]{color:#fff;background:linear-gradient(135deg,rgba(139,92,246,.7),rgba(192,38,211,.45));border-color:rgba(216,190,255,.6);box-shadow:0 10px 26px -14px rgba(139,92,246,1)}
+.hm-page[data-page="premium"] #premium{padding-top:clamp(10px,2vh,18px)!important}
+.hm-page[data-page="premium"] #premium-faq{display:none;padding-top:clamp(10px,2vh,18px)!important}
+.hm-page[data-page="premium"][data-tab="faq"] #premium{display:none}
+.hm-page[data-page="premium"][data-tab="faq"] #premium-faq{display:block}
+.hm-page[data-page="premium"] .prem{align-items:start}
+.hm-page[data-page="premium"][data-tab="plans"] .pfeat,
+.hm-page[data-page="premium"][data-tab="plans"] .pcmp{display:none!important}
+.hm-page[data-page="premium"][data-tab="plans"] #premium .sec-head .lede{display:block}
+.hm-page[data-page="premium"][data-tab="perks"] .plans,
+.hm-page[data-page="premium"][data-tab="perks"] .smeter,
+.hm-page[data-page="premium"][data-tab="perks"] .pnp,
+.hm-page[data-page="premium"][data-tab="perks"] .pcmp,
+.hm-page[data-page="premium"][data-tab="compare"] .plans,
+.hm-page[data-page="premium"][data-tab="compare"] .pfeat,
+.hm-page[data-page="premium"][data-tab="compare"] .smeter,
+.hm-page[data-page="premium"][data-tab="compare"] .pnp{display:none!important}
+.hm-page[data-page="premium"][data-tab="perks"] .prem,
+.hm-page[data-page="premium"][data-tab="compare"] .prem{display:block!important}
+.hm-page[data-page="premium"][data-tab="perks"] .pfeat{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:14px}
+.hm-page[data-page="premium"][data-tab="perks"] #premium .sec-head .lede,
+.hm-page[data-page="premium"][data-tab="compare"] #premium .sec-head .lede{display:none}
+@media (max-width:1100px){.hm-page[data-page="premium"][data-tab="perks"] .pfeat{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+@media (max-width:560px){.hm-page[data-page="premium"][data-tab="perks"] .pfeat{grid-template-columns:minmax(0,1fr)!important}}
+
+/* ---------- Commands: pinned search, only the list scrolls ---------- */
+.hm-page[data-page="commands"].on{display:flex;flex-direction:column;height:100%;min-height:0}
+.hm-page[data-page="commands"] #commands{flex:1;min-height:0;display:flex;flex-direction:column;padding-block:clamp(14px,2.4vh,24px) 0!important}
+.hm-page[data-page="commands"] #commands>.wrap{flex:1;min-height:0;display:flex;flex-direction:column}
+.hm-page[data-page="commands"] #commands .sec-head{margin-bottom:10px}
+.hm-page[data-page="commands"] #commands .sec-head .lede{font-size:13.5px;margin-top:4px;max-width:96ch;line-height:1.5}
+.hm-page[data-page="commands"] #commands .sec-head .eyebrow{display:none}
+.hm-page[data-page="commands"] #commands .chips{max-height:92px;overflow:auto}
+.cscroll{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;margin:6px -10px 0;padding:6px 10px 28px;scrollbar-width:thin;scrollbar-color:#5b3fb0 transparent;overscroll-behavior:contain;
+  -webkit-mask-image:linear-gradient(#000 calc(100% - 26px),transparent);mask-image:linear-gradient(#000 calc(100% - 26px),transparent)}
+.cscroll::-webkit-scrollbar{width:8px}.cscroll::-webkit-scrollbar-thumb{background:#4c2f94;border-radius:8px}
+@media (max-width:960px){.hm-page[data-page="commands"] #commands .sec-head .lede{display:none}}
+
+/* ---------- Features: compact so it fits a screen ---------- */
+@media (min-width:1180px){
+  html.hm-app .fgrid{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:12px!important}
+  html.hm-app .fgrid>*:last-child:nth-child(7){grid-column:span 2}
+}
+
+/* ---------- Docs: one section at a time ---------- */
+.doc>section[id^="d-"]{display:none}
+.doc>section.doc-on{display:block;animation:hmIn .5s cubic-bezier(.2,.8,.2,1) both}
+.tocl a.on{color:#fff!important;border-left-color:var(--accent-2)!important;background:linear-gradient(90deg,rgba(139,92,246,.22),transparent)}
+.doc-nav{display:flex;justify-content:space-between;gap:12px;margin-top:26px;padding-top:18px;border-top:1px solid rgba(183,156,255,.14)}
+.doc-nav button{appearance:none;cursor:pointer;display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:12px;font:600 14px var(--f-body);color:#fff;
+  background:rgba(139,92,246,.16);border:1px solid rgba(183,156,255,.3);transition:all .25s}
+.doc-nav button:hover{background:rgba(139,92,246,.36);transform:translateY(-2px)}
+.doc-nav button[hidden]{display:none}
+.doc-nav .nx{margin-left:auto}
+
+/* ---------- commands toolbar: one tight block ---------- */
+.hm-page[data-page="commands"] #commands .tools{flex-wrap:nowrap;margin-bottom:10px}
+.hm-page[data-page="commands"] #commands .search{flex:1;min-width:0}
+.hm-page[data-page="commands"] #commands .pfx{flex:none;white-space:nowrap}
+.hm-page[data-page="commands"] #commands .pfx input{flex:none}
+.hm-page[data-page="commands"] #commands .chips{flex-wrap:nowrap!important;overflow-x:auto;max-height:none!important;margin:0 0 8px!important;padding:2px 0 6px;scrollbar-width:none}
+.hm-page[data-page="commands"] #commands .chips::-webkit-scrollbar{display:none}
+.hm-page[data-page="commands"] #commands .chip{flex:none;padding:7px 13px}
+.hm-page[data-page="commands"] #commands .tagrow{margin:0 0 4px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+.hm-page[data-page="commands"] #commands .tagrow::-webkit-scrollbar{display:none}
+.hm-page[data-page="commands"] #commands .tagrow .chip{flex:none}
+.hm-page[data-page="commands"] #commands .count-line{margin:2px 0 0;font-size:12.5px}
+html.hm-app main.hm-stage[data-kanji="魔法"]::after{opacity:.35}
+@media (max-width:960px){.hm-page[data-page="commands"] #commands .tools{flex-direction:column;align-items:stretch}}
+
+/* premium: tidy tab layouts */
+.hm-page[data-page="premium"][data-tab="perks"] .pside>*:not(.pfeat),
+.hm-page[data-page="premium"][data-tab="compare"] .pside>*:not(.pcmp){display:none!important}
+.hm-page[data-page="premium"][data-tab="plans"] .pside>.pfeat,
+.hm-page[data-page="premium"][data-tab="plans"] .pside>.pcmp{display:none!important}
+@media (min-width:1100px){
+  .hm-page[data-page="premium"][data-tab="plans"] .prem{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-auto-flow:row dense;gap:14px 18px}
+  .hm-page[data-page="premium"][data-tab="plans"] .plans,
+  .hm-page[data-page="premium"][data-tab="plans"] .pside{display:contents}
+  .hm-page[data-page="premium"][data-tab="plans"] .plans>.pcard:first-child{grid-column:1;grid-row:1 / span 6}
+  .hm-page[data-page="premium"][data-tab="plans"] .plans>.pcard:first-child{padding:20px 24px}
+  .hm-page[data-page="premium"][data-tab="plans"] .plans>.pcard:not(:first-child),
+  .hm-page[data-page="premium"][data-tab="plans"] .pside>*{grid-column:2}
+  .hm-page[data-page="premium"][data-tab="plans"] .pwrap{margin:10px 0 12px}
+  .hm-page[data-page="premium"][data-tab="plans"] .price{font-size:clamp(64px,9vh,92px)}
+  .hm-page[data-page="premium"][data-tab="plans"] .plist{gap:7px;margin-bottom:16px}
+  .hm-page[data-page="premium"][data-tab="plans"] .plist li{font-size:14px;line-height:1.35}
+  .hm-page[data-page="premium"][data-tab="plans"] .pcard .btn{padding:12px 18px}
+}
+@media (min-width:1100px){
+  .hm-page[data-page="premium"][data-tab="plans"] .pcard.mini{display:block!important;padding:18px 22px}
+  .hm-page[data-page="premium"][data-tab="plans"] .pcard.mini .mrow{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+  .hm-page[data-page="premium"][data-tab="plans"] .pcard.mini p:not(.label){margin-bottom:12px;font-size:14px}
+  .hm-page[data-page="premium"][data-tab="plans"] .pcard.mini .btn{width:100%}
+  .hm-page[data-page="premium"][data-tab="plans"] .pside>.how{grid-column:1/-1;margin:2px 0 -4px;font-size:13px;letter-spacing:.2em;text-transform:uppercase;color:var(--accent-2)}
+  .hm-page[data-page="premium"][data-tab="plans"] .pside>.steps{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0}
+  .hm-page[data-page="premium"][data-tab="plans"] .pside>.steps li{padding:12px 14px;font-size:13.5px;line-height:1.45}
+  .hm-page[data-page="premium"][data-tab="plans"] .pside>.pbuy{display:none}
+  .hm-page[data-page="premium"][data-tab="plans"] #premium .sec-head .lede{display:none}
+  .hm-page[data-page="premium"][data-tab="plans"] #premium .sec-head{margin-bottom:8px}
+}
+@media (max-width:960px){
+  html body #hmSide #navLinks a.hm-l{padding:8px 12px!important}
+  .hm-lbl{padding-top:8px}
+  .hm-bot .btn{padding:9px 14px!important}
+  .hm-chip{margin-top:6px;padding:6px 12px}
+}
+
+</style>
 </head>
 <body>
 <div id="hm-pre" role="status" aria-live="polite" aria-label="Loading"><i class="lb x1"></i><i class="lb x2"></i><i class="lb x3"></i><div class="dots" id="hm-dots"></div><div class="lc"><div class="orb"><div class="face"></div></div><h2 aria-label="HOMURA"><span style="animation-delay:.05s">H</span><span style="animation-delay:.12s">O</span><span style="animation-delay:.19s">M</span><span style="animation-delay:.26s">U</span><span style="animation-delay:.33s">R</span><span style="animation-delay:.4s">A</span></h2><div class="meter"><div class="bar"><s id="hm-pre-bar"></s></div><div class="row"><span id="hm-pre-t">Waking up Homura…</span><b id="hm-pre-n">0%</b></div></div></div></div>
@@ -1057,34 +1334,48 @@ setTimeout(done,3500)})();
 <div id="aurora" aria-hidden="true"><i class="a1"></i><i class="a2"></i><i class="a3"></i><i class="a4"></i><i class="grid"></i></div>
 <canvas id="petals"></canvas><canvas id="trail"></canvas>
 <canvas id="bgFx" aria-hidden="true"></canvas>
-<header class="nav">
-  <div class="wrap nav-in">
-    <a class="brand" href="#top" aria-label="Homura home"><span class="brand-av" role="img" aria-label="Homura avatar"></span>Homura</a>
-    <div class="fx" id="fx"><button class="fx-btn" id="fxBtn" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Effects settings" title="Effects"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z"/></svg></button>
-      <div class="fx-pop" id="fxPop" hidden><p>Effects</p><label class="sw"><input type="checkbox" id="fxAnim"><span class="tg"></span>Animations</label><label class="sw" id="fxTrailRow"><input type="checkbox" id="fxTrail"><span class="tg"></span>Mouse trail</label><small>Turn off for the smoothest performance.</small></div></div>
-    <button class="menu-btn" id="menuBtn" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="navLinks">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
-    </button>
-    <nav class="nav-links" id="navLinks" aria-label="Main">
-      <a href="#status">Status</a>
-      <a href="#preview">Preview</a>
-      <a href="#features">Features</a>
-      <a href="#commands">Commands</a>
-      <a class="pl" href="#premium">Premium</a>
-      <a href="#partners">Partners</a>
-      <a href="#updates">Updates</a>
-      <a href="#docs">Docs</a>
-      <a href="#developer">Developer</a>
-      <a href="#support">Support</a>
-      <a class="btn ghost" id="navDash" href="/dashboard.html">Dashboard</a>
-      <a class="btn" id="navInvite" href="#" target="_blank" rel="noopener" hidden>Invite Homura</a>
-    </nav>
+<div id="hmShade" aria-hidden="true"></div>
+<div class="hm-top">
+  <a class="brand" href="#home" aria-label="Homura home"><span class="brand-av" role="img" aria-label="Homura avatar"></span>Homura</a>
+  <button class="menu-btn" id="menuBtn" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="hmSide">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+  </button>
+</div>
+<aside id="hmSide" aria-label="Site navigation">
+  <svg class="hm-gear" viewBox="0 0 200 200" aria-hidden="true"><g fill="none" stroke="#c4b5fd" stroke-width="2"><circle cx="100" cy="100" r="62"/><circle cx="100" cy="100" r="38"/><circle cx="100" cy="100" r="8"/><path d="M100 8v22M100 170v22M8 100h22M170 100h22" transform="rotate(0 100 100)"/><path d="M100 8v22M100 170v22M8 100h22M170 100h22" transform="rotate(45 100 100)"/><path d="M100 100V58M100 100l26 16"/></g></svg><svg class="hm-gear g2" viewBox="0 0 200 200" aria-hidden="true"><g fill="none" stroke="#c4b5fd" stroke-width="2"><circle cx="100" cy="100" r="62"/><circle cx="100" cy="100" r="38"/><circle cx="100" cy="100" r="8"/><path d="M100 8v22M100 170v22M8 100h22M170 100h22" transform="rotate(0 100 100)"/><path d="M100 8v22M100 170v22M8 100h22M170 100h22" transform="rotate(45 100 100)"/><path d="M100 100V58M100 100l26 16"/></g></svg>
+  <a class="hm-brand" href="#home" aria-label="Homura home">
+    <span class="brand-av" role="img" aria-label="Homura avatar"></span><i class="gem" aria-hidden="true"></i>
+    <span><b>Homura</b><small>暁美ほむら</small></span>
+  </a>
+  <div class="hm-chip" id="hmChip" data-s="" aria-live="polite"><i></i><span>Checking</span><em></em></div>
+  <nav class="nav-links" id="navLinks" aria-label="Main">
+      <span class="hm-lbl">MENU</span>
+      <a class="hm-l" href="#home" data-page="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7.5L21 11v8.5a1.5 1.5 0 01-1.5 1.5H15v-6H9v6H4.5A1.5 1.5 0 013 19.5z"/></svg><span>Home</span><span class="k">01</span></a>
+      <a class="hm-l" href="#status" data-page="status"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l2.2-6.5L13 18l2.4-6H21"/></svg><span>Status</span><span class="k">02</span></a>
+      <a class="hm-l" href="#preview" data-page="preview"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2.2"/><path d="M10.2 8.4l4.6 2.6-4.6 2.6zM8 21h8"/></svg><span>Preview</span><span class="k">03</span></a>
+      <a class="hm-l" href="#features" data-page="features"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7.5 3v5.6c0 4.6-3.1 7.9-7.5 9.4-4.4-1.5-7.5-4.8-7.5-9.4V6z"/><path d="M9 12l2.1 2.1L15.3 10"/></svg><span>Features</span><span class="k">04</span></a>
+      <a class="hm-l" href="#commands" data-page="commands"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.4"/><path d="M7 9.5l3 2.5-3 2.5M12.5 15h4.5"/></svg><span>Commands</span><span class="k">05</span></a>
+      <span class="hm-lbl">EXPLORE</span>
+      <a class="hm-l pl" href="#premium" data-page="premium"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 4h11L21 9.2 12 20 3 9.2z"/><path d="M3 9.2h18M9.3 4L8 9.2 12 20l4-10.8L14.7 4"/></svg><span>Premium</span><span class="k">06</span></a>
+      <a class="hm-l" href="#partners" data-page="partners"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 12.5l3-3 2.2 2.2M16 12.5l-4.2 4.2a1.6 1.6 0 01-2.3 0L4 11.2a3.4 3.4 0 014.8-4.8L12 9.6l3.2-3.2A3.4 3.4 0 0120 11.2z"/></svg><span>Partners</span><span class="k">07</span></a>
+      <a class="hm-l" href="#updates" data-page="updates"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12M6 21h12M7.5 3c0 5 4.5 6 4.5 9s-4.5 4-4.5 9M16.5 3c0 5-4.5 6-4.5 9s4.5 4 4.5 9"/></svg><span>Updates</span><span class="k">08</span></a>
+      <a class="hm-l" href="#docs" data-page="docs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 016.5 3H20v15H6.5A2.5 2.5 0 004 20.5z"/><path d="M4 18.5A2.5 2.5 0 016.5 16H20M9 8h7M9 11.5h5"/></svg><span>Docs</span><span class="k">09</span></a>
+      <span class="hm-lbl">CONTACT</span>
+      <a class="hm-l" href="#developer" data-page="developer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 7L3.5 12l5 5M15.5 7l5 5-5 5M13.8 4.5l-3.6 15"/></svg><span>Developer</span><span class="k">10</span></a>
+      <a class="hm-l" href="#support" data-page="support"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8.5 8.5 0 01-12.3 7.6L3.5 21l1.5-4.6A8.5 8.5 0 1121 12z"/><path d="M8.5 11h.01M12 11h.01M15.5 11h.01"/></svg><span>Support</span><span class="k">11</span></a>
+  </nav>
+  <div class="hm-bot">
+    <a class="btn ghost" id="navDash" href="/dashboard.html">Dashboard</a>
+    <a class="btn" id="navInvite" href="#" target="_blank" rel="noopener" hidden>Invite Homura</a>
+    <div class="row"><div class="fx" id="fx"><button class="fx-btn" id="fxBtn" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Effects settings" title="Effects"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z"/></svg></button>
+      <div class="fx-pop" id="fxPop" hidden><p>Effects</p><label class="sw"><input type="checkbox" id="fxAnim"><span class="tg"></span>Animations</label><label class="sw" id="fxTrailRow"><input type="checkbox" id="fxTrail"><span class="tg"></span>Mouse trail</label><small>Turn off for the smoothest performance.</small></div></div><div class="legal-l"><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a></div></div>
   </div>
-</header>
+</aside>
+<div id="hmRing" aria-hidden="true"></div>
 
-<main id="top" tabindex="-1">
-
-<section class="hero">
+<main id="top" class="hm-stage" data-kanji="ほむら" tabindex="-1">
+<div class="hm-page on" id="pg-home" data-page="home" data-kanji="ほむら">
+<section class="hero" id="home">
   <div class="wrap hero-grid">
     <div>
       <p class="eyebrow">Discord security and server bot</p>
@@ -1109,9 +1400,11 @@ setTimeout(done,3500)})();
     </div>
   </div>
 </section>
+<div class="wrap"><blockquote class="hm-quote">No matter how many times the night repeats, I will keep this server safe.<b>Homura · Guardian of time</b></blockquote></div>
+<div class="wrap"><div class="hm-tiles"><a class="hm-tile" href="#commands"><span class="ti"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.4"/><path d="M7 9.5l3 2.5-3 2.5M12.5 15h4.5"/></svg></span><b>Commands</b><small>Search every command and what it does</small></a><a class="hm-tile" href="#preview"><span class="ti"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2.2"/><path d="M10.2 8.4l4.6 2.6-4.6 2.6zM8 21h8"/></svg></span><b>Live preview</b><small>Press a button, watch Homura react</small></a><a class="hm-tile" href="#premium"><span class="ti"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 4h11L21 9.2 12 20 3 9.2z"/><path d="M3 9.2h18M9.3 4L8 9.2 12 20l4-10.8L14.7 4"/></svg></span><b>Premium</b><small>Always-on security, no prefix needed</small></a><a class="hm-tile" href="#docs"><span class="ti"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 016.5 3H20v15H6.5A2.5 2.5 0 004 20.5z"/><path d="M4 18.5A2.5 2.5 0 016.5 16H20M9 8h7M9 11.5h5"/></svg></span><b>Docs</b><small>Set Homura up the right way</small></a></div></div>
+</div>
 
-
-
+<div class="hm-page" id="pg-status" data-page="status" data-kanji="時間">
 <section class="sec" id="status" style="padding-top:24px">
   <div class="wrap">
     <header class="sec-head">
@@ -1161,9 +1454,9 @@ setTimeout(done,3500)})();
     </div>
   </div>
 </section>
+</div>
 
-
-
+<div class="hm-page" id="pg-preview" data-page="preview" data-kanji="幻影">
 <section class="sec" id="preview">
   <div class="wrap">
     <header class="sec-head"><div>
@@ -1195,7 +1488,9 @@ setTimeout(done,3500)})();
     <p class="pv-note">Everything here is a simulation. Nothing is sent to Discord.</p>
   </div>
 </section>
+</div>
 
+<div class="hm-page" id="pg-features" data-page="features" data-kanji="守護">
 <section class="sec" id="features">
   <div class="wrap">
     <header class="sec-head">
@@ -1208,8 +1503,9 @@ setTimeout(done,3500)})();
     <div class="fgrid" id="fgrid"></div>
   </div>
 </section>
+</div>
 
-
+<div class="hm-page" id="pg-commands" data-page="commands" data-kanji="魔法">
 <section class="sec" id="commands">
   <div class="wrap">
     <header class="sec-head">
@@ -1228,13 +1524,15 @@ setTimeout(done,3500)})();
     </div>
     <div class="chips" id="chips" role="group" aria-label="Categories"></div>
     <p class="count-line" id="countLine"></p>
-    <div class="cgrid" id="cgrid"></div>
+    <div class="cscroll" id="cscroll"><div class="cgrid" id="cgrid"></div>
     <button class="more" id="moreBtn" type="button" hidden>Show more</button>
-    <p class="fine" style="margin-top:22px">Tags: <span class="tag so">Server owner</span> only the server owner or an extra owner can run it. <span class="tag prem">Premium</span> needs premium. <span class="tag slash">Slash only</span> has no prefix version. <span class="tag kb">Slash + prefix</span> works both ways. <span class="tag kp">Prefix only</span> has no slash version yet.</p>
+    <p class="fine" style="margin-top:22px">Tags: <span class="tag so">Server owner</span> only the server owner or an extra owner can run it. <span class="tag prem">Premium</span> needs premium. <span class="tag slash">Slash only</span> has no prefix version. <span class="tag kb">Slash + prefix</span> works both ways. <span class="tag kp">Prefix only</span> has no slash version yet.</p></div>
   </div>
 </section>
+</div>
 
-
+<div class="hm-page" id="pg-premium" data-page="premium" data-kanji="契約">
+<div class="hm-sub" role="tablist" aria-label="Premium sections"><button type="button" role="tab" data-tab="plans" aria-selected="true">Plans</button><button type="button" role="tab" data-tab="perks" aria-selected="false">Perks</button><button type="button" role="tab" data-tab="compare" aria-selected="false">Free vs Premium</button><button type="button" role="tab" data-tab="faq" aria-selected="false">FAQ</button></div>
 <section class="sec" id="premium">
   <div class="wrap">
     <header class="sec-head">
@@ -1314,9 +1612,6 @@ setTimeout(done,3500)})();
     </div>
   </div>
 </section>
-
-
-
 <section class="sec" id="premium-faq" style="padding-top:0">
   <div class="wrap">
     <header class="sec-head"><div>
@@ -1335,7 +1630,9 @@ setTimeout(done,3500)})();
     </div>
   </div>
 </section>
+</div>
 
+<div class="hm-page" id="pg-partners" data-page="partners" data-kanji="絆">
 <section class="sec" id="partners">
   <div class="wrap">
     <header class="sec-head"><div>
@@ -1366,7 +1663,9 @@ setTimeout(done,3500)})();
     </div>
   </div>
 </section>
+</div>
 
+<div class="hm-page" id="pg-updates" data-page="updates" data-kanji="刻">
 <section class="sec" id="updates">
   <div class="wrap">
     <header class="sec-head"><div>
@@ -1383,7 +1682,9 @@ setTimeout(done,3500)})();
     </ol>
   </div>
 </section>
+</div>
 
+<div class="hm-page" id="pg-docs" data-page="docs" data-kanji="記録">
 <section class="sec" id="docs">
   <div class="wrap">
     <header class="sec-head">
@@ -1570,8 +1871,9 @@ setTimeout(done,3500)})();
     </div>
   </div>
 </section>
+</div>
 
-
+<div class="hm-page" id="pg-developer" data-page="developer" data-kanji="創造">
 <section class="sec" id="developer" style="padding-top:0">
   <div class="wrap">
     <div class="dev">
@@ -1611,8 +1913,9 @@ setTimeout(done,3500)})();
     </div>
   </div>
 </section>
+</div>
 
-
+<div class="hm-page" id="pg-support" data-page="support" data-kanji="祈り">
 <section class="sec" id="support" style="padding-top:0">
   <div class="wrap">
     <div class="support">
@@ -1626,25 +1929,10 @@ setTimeout(done,3500)})();
     </div>
   </div>
 </section>
-</main>
-
 <footer class="foot">
   <div class="wrap foot-in">
     <a class="brand" href="#top"><span class="brand-av" role="img" aria-label="Homura avatar"></span>Homura</a>
-    <nav aria-label="Footer">
-      <a href="#status">Status</a>
-      <a href="#preview">Preview</a>
-      <a href="#commands">Commands</a>
-      <a href="#premium">Premium</a>
-      <a href="#partners">Partners</a>
-      <a href="#updates">Updates</a>
-      <a href="#docs">Docs</a>
-      <a href="#developer">Developer</a>
-      <a href="/dashboard.html">Dashboard</a>
-      <a href="https://discord.gg/YeVRt4JtH3" target="_blank" rel="noopener">Support server</a>
-      <a href="/privacy.html">Privacy Policy</a>
-      <a href="/terms.html">Terms of Service</a>
-    </nav>
+    
     <div class="legal">
       <span>© 2026 Homura Bot</span>
       <span>Not affiliated with or endorsed by Discord Inc.</span>
@@ -1652,6 +1940,8 @@ setTimeout(done,3500)})();
     <a class="powered" href="https://discord.gg/sWXfrcHj9T" target="_blank" rel="noopener"><i>✦</i>Powered by <b>Matrix Development</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></a>
   </div>
 </footer>
+</div>
+</main>
 
 <script>
 (()=>{
@@ -2560,6 +2850,187 @@ function queue(){if(!t)t=requestAnimationFrame(scan)}
 function start(){scan();new MutationObserver(queue).observe(document.body,{childList:true,subtree:true})}
 if(document.body)start();else addEventListener("DOMContentLoaded",start);
 })();
+</script>
+<script id="hm-shell-js">
+(function(){
+"use strict";
+var root=document.documentElement,stage=document.getElementById("top"),side=document.getElementById("hmSide");
+if(!stage||!side)return;
+root.classList.add("hm-app");
+var pages=[].slice.call(stage.querySelectorAll(".hm-page"));
+var byName={};pages.forEach(function(p){byName[p.dataset.page]=p});
+var links=[].slice.call(side.querySelectorAll("a.hm-l"));
+var ring=document.getElementById("hmRing");
+var current="";
+var TITLES={home:"Homura | Discord security and server bot",status:"Live status · Homura",preview:"Live preview · Homura",features:"Features · Homura",commands:"Commands · Homura",premium:"Premium · Homura",partners:"Partners · Homura",updates:"Updates · Homura",docs:"Docs · Homura",developer:"Developer · Homura",support:"Support · Homura"};
+
+function pageOf(el){while(el&&el!==stage){if(el.classList&&el.classList.contains("hm-page"))return el;el=el.parentNode}return null}
+
+function resolve(id){
+  id=String(id||"").replace(/^#/,"");
+  try{id=decodeURIComponent(id)}catch(e){}
+  if(!id||id==="top")return{page:"home",el:null};
+  if(byName[id])return{page:id,el:null};
+  var el=document.getElementById(id),p=el&&pageOf(el);
+  if(p)return{page:p.dataset.page,el:el===p?null:el};
+  return null;
+}
+
+function closeDrawer(){
+  root.classList.remove("hm-drawer");
+  var mb=document.getElementById("menuBtn"),nl=document.getElementById("navLinks");
+  if(mb)mb.setAttribute("aria-expanded","false");
+  if(nl)nl.classList.remove("open");
+}
+
+function show(name,el,instant){
+  var pg=byName[name];if(!pg)return;
+  var changed=name!==current;
+  if(changed){
+    pages.forEach(function(p){p.classList.toggle("on",p===pg)});
+    current=name;
+    stage.setAttribute("data-kanji",pg.dataset.kanji||"");
+    stage.scrollTop=0;
+    links.forEach(function(a){
+      var on=a.dataset.page===name;
+      a.classList.toggle("on",on);
+      if(on)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current");
+    });
+    document.title=TITLES[name]||document.title;
+    if(ring&&!instant){ring.classList.remove("go");void ring.offsetWidth;ring.classList.add("go")}
+    // charts & canvases measure themselves when their page becomes visible
+    try{window.dispatchEvent(new Event("resize"))}catch(e){}
+  }
+  if(name==="premium"&&el&&el.id==="premium-faq"){setTab("faq");el=null}
+  else if(name==="premium"&&!el&&changed&&prem&&prem.dataset.tab==="faq")setTab("plans");
+  if(name==="docs"&&el){
+    var sec=el.closest&&el.closest(".doc>section[id^='d-']"),ix=sec?docSecs.indexOf(sec):-1;
+    if(ix>-1){docShow(ix,false);if(el===sec)el=null}
+  }
+  if(el){
+    var go=function(){try{el.scrollIntoView({behavior:instant?"auto":"smooth",block:"start"})}catch(e){el.scrollIntoView()}};
+    changed?setTimeout(go,60):go();
+  }
+  closeDrawer();
+}
+
+function go(id,push,instant){
+  var r=resolve(id);if(!r)return false;
+  show(r.page,r.el,instant);
+  if(push){
+    var h="#"+(r.el?r.el.id:r.page==="home"?"":r.page);
+    try{history.pushState(null,"",location.pathname+location.search+(h==="#"?"":h))}catch(e){}
+  }
+  return true;
+}
+
+document.addEventListener("click",function(e){
+  var a=e.target.closest&&e.target.closest('a[href^="#"]');
+  if(!a||e.defaultPrevented||e.button||e.ctrlKey||e.metaKey||e.shiftKey)return;
+  var h=a.getAttribute("href");
+  if(h==="#"||h.length<2){e.preventDefault();return}
+  if(resolve(h)){e.preventDefault();go(h,true)}
+});
+function fromHash(){
+  var r=resolve(location.hash);go(location.hash,false,true);
+  if(r&&!r.el)requestAnimationFrame(function(){stage.scrollTop=0});
+}
+addEventListener("popstate",fromHash);
+addEventListener("hashchange",fromHash);
+
+/* "/" jumps to command search: open that page first, the old handler then focuses the box */
+addEventListener("keydown",function(e){
+  var t=e.target,typing=t&&(t.tagName==="INPUT"||t.tagName==="TEXTAREA"||t.isContentEditable);
+  if(e.key==="/"&&!typing&&!e.ctrlKey&&!e.metaKey&&!e.altKey)show("commands",null,true);
+  if(e.key==="Escape")closeDrawer();
+},true);
+
+/* mobile drawer */
+var mb=document.getElementById("menuBtn"),shade=document.getElementById("hmShade");
+if(mb)mb.addEventListener("click",function(){
+  var o=!root.classList.contains("hm-drawer");
+  root.classList.toggle("hm-drawer",o);
+  mb.setAttribute("aria-expanded",String(o));
+  var nl=document.getElementById("navLinks");if(nl)nl.classList.remove("open");
+});
+if(shade)shade.addEventListener("click",closeDrawer);
+
+/* progress bar + back to top follow the stage, not the window */
+var sp=document.getElementById("sp"),tt=document.getElementById("toTop");
+function onStage(){
+  var m=stage.scrollHeight-stage.clientHeight;
+  if(sp)sp.style.transform="scaleX("+(m>4?Math.min(1,stage.scrollTop/m):0)+")";
+  if(tt)tt.classList.toggle("show",stage.scrollTop>500);
+}
+stage.addEventListener("scroll",onStage,{passive:true});
+if(tt)tt.addEventListener("click",function(){stage.scrollTo({top:0,behavior:"smooth"})});
+if("ResizeObserver"in window)new ResizeObserver(onStage).observe(stage);
+
+/* live chip in the sidebar mirrors the bot status from the hero */
+var chip=document.getElementById("hmChip");
+function syncChip(){
+  if(!chip)return;
+  var st=document.getElementById("heroState"),pg=document.getElementById("dialPing");
+  var s=st?(st.dataset.s||""):"",txt=st?st.textContent.trim():"Checking";
+  chip.dataset.s=/offline/i.test(txt)?"offline":(/online/i.test(txt)?"online":s);
+  var l=chip.querySelector("span"),m=chip.querySelector("em");
+  if(l)l.textContent=txt||"Checking";
+  var p=pg?pg.textContent.trim():"--";
+  if(m)m.textContent=(p&&p!=="--")?p+" ms":"";
+}
+setInterval(syncChip,1200);syncChip();
+
+
+/* premium tabs */
+var prem=byName.premium;
+function setTab(t){
+  if(!prem)return;
+  prem.dataset.tab=t;
+  [].forEach.call(prem.querySelectorAll(".hm-sub button"),function(b){b.setAttribute("aria-selected",String(b.dataset.tab===t))});
+}
+if(prem){
+  setTab("plans");
+  prem.addEventListener("click",function(e){
+    var b=e.target.closest&&e.target.closest(".hm-sub button");if(!b)return;
+    setTab(b.dataset.tab);stage.scrollTop=0;
+  });
+}
+
+/* docs: only one section visible, with previous / next */
+var docEl=document.querySelector(".doc"),docSecs=docEl?[].slice.call(docEl.querySelectorAll(":scope>section[id^='d-']")):[];
+var docNav=null,docIdx=0;
+function docShow(i,fromUser){
+  if(!docSecs.length)return;
+  docIdx=Math.max(0,Math.min(docSecs.length-1,i));
+  docSecs.forEach(function(s,k){s.classList.toggle("doc-on",k===docIdx)});
+  [].forEach.call(document.querySelectorAll("#toc a"),function(a){a.classList.toggle("on",a.getAttribute("href")==="#"+docSecs[docIdx].id)});
+  if(docNav){
+    var pv=docNav.querySelector(".pv"),nx=docNav.querySelector(".nx");
+    pv.hidden=docIdx===0;nx.hidden=docIdx===docSecs.length-1;
+    if(docIdx>0)pv.textContent="\u2190 "+docSecs[docIdx-1].querySelector("h3").firstChild.textContent.trim();
+    if(docIdx<docSecs.length-1)nx.textContent=docSecs[docIdx+1].querySelector("h3").firstChild.textContent.trim()+" \u2192";
+  }
+  if(fromUser)stage.scrollTo({top:0,behavior:"smooth"});
+}
+if(docSecs.length){
+  docNav=document.createElement("div");docNav.className="doc-nav";
+  docNav.innerHTML='<button type="button" class="pv"></button><button type="button" class="nx"></button>';
+  docEl.appendChild(docNav);
+  docNav.querySelector(".pv").addEventListener("click",function(){docShow(docIdx-1,true)});
+  docNav.querySelector(".nx").addEventListener("click",function(){docShow(docIdx+1,true)});
+  docShow(0,false);
+}
+
+/* where do we start? */
+var u=new URLSearchParams(location.search);
+var start=location.hash;
+if(!start&&(u.get("q")||u.get("cat")||u.get("tag")))start="#commands";
+if(!go(start,false,true))show("home",null,true);
+requestAnimationFrame(function(){var r=resolve(start);if(r&&!r.el)stage.scrollTop=0});
+if(!current)show("home",null,true);
+onStage();
+})();
+
 </script>
 </body>
 </html>
