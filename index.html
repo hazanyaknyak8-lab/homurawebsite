@@ -785,42 +785,7 @@ animation:hm-ring 7s linear infinite;filter:drop-shadow(0 0 6px rgba(192,132,252
 .brand:hover .brand-av{box-shadow:0 0 0 2px #f0abfc,0 0 0 5px rgba(240,171,252,.15),0 0 26px -2px rgba(192,132,252,1);transform:rotate(-6deg) scale(1.06)}
 @media (prefers-reduced-motion:reduce){.dial-av::after,.g-avatar .av::after{animation:none}}
 </style>
-<style id="hm-pre-css">
-#hm-pre{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;overflow:hidden;background:#05030b;color:#efeafd;transition:opacity .9s cubic-bezier(.22,.9,.28,1) .15s,visibility .9s .15s}
-#hm-pre.done{opacity:0;visibility:hidden;pointer-events:none}
-#hm-pre .lb{position:absolute;border-radius:50%;filter:blur(60px);opacity:.85;will-change:transform}
-#hm-pre .lb.x1{width:60vmax;height:60vmax;left:-20vmax;top:-24vmax;background:#6d28d9;animation:hmf1 12s ease-in-out infinite alternate}
-#hm-pre .lb.x2{width:54vmax;height:54vmax;right:-18vmax;bottom:-22vmax;background:#c026d3;opacity:.55;animation:hmf2 14s ease-in-out infinite alternate}
-#hm-pre .lb.x3{width:34vmax;height:34vmax;left:34vmax;top:10vmax;background:#2563eb;opacity:.35;animation:hmf1 17s ease-in-out infinite alternate-reverse}
-#hm-pre .dots{position:absolute;inset:0;pointer-events:none}
-#hm-pre .dots i{position:absolute;bottom:-10px;width:4px;height:4px;border-radius:50%;background:#f0abfc;box-shadow:0 0 10px #f0abfc;opacity:0;animation:hmup linear infinite}
-#hm-pre .lc{position:relative;display:grid;justify-items:center;gap:20px;padding:38px 46px 30px;width:min(360px,88vw);border-radius:28px;text-align:center;
- background:linear-gradient(135deg,rgba(255,255,255,.12),rgba(255,255,255,.04));border:1px solid rgba(255,255,255,.2);-webkit-backdrop-filter:blur(22px) saturate(1.5);backdrop-filter:blur(22px) saturate(1.5);
- box-shadow:0 40px 90px -30px rgba(0,0,0,.85),inset 0 1px 0 rgba(255,255,255,.3);animation:hmin .9s cubic-bezier(.22,.9,.28,1) both}
-#hm-pre.done .lc{transform:scale(1.06);opacity:0;transition:transform .8s cubic-bezier(.22,.9,.28,1),opacity .6s}
-#hm-pre .orb{position:relative;width:112px;height:112px;display:grid;place-items:center}
-#hm-pre .orb::before{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,transparent 0 55%,#f0abfc,#8b5cf6,#38bdf8,transparent);-webkit-mask:radial-gradient(circle,transparent 52px,#000 53px);mask:radial-gradient(circle,transparent 52px,#000 53px);animation:hmspin 1.5s linear infinite;filter:drop-shadow(0 0 12px rgba(167,139,250,.9))}
-#hm-pre .orb::after{content:"";position:absolute;inset:-9px;border-radius:50%;border:1px dashed rgba(183,156,255,.4);animation:hmspin 14s linear infinite reverse}
-#hm-pre .face{width:84px;height:84px;border-radius:50%;background:var(--av,radial-gradient(circle,#b79cff,#7c3aed)) 40% 20%/cover;box-shadow:0 0 0 3px rgba(255,255,255,.12),0 0 40px 2px rgba(139,92,246,.75);animation:hmpulse 2.4s ease-in-out infinite}
-#hm-pre h2{margin:0;display:flex;gap:.34em;font:800 26px/1 "Bricolage Grotesque","Segoe UI",system-ui,sans-serif;letter-spacing:.2em;text-indent:.2em}
-#hm-pre h2 span{display:inline-block;background:linear-gradient(180deg,#fff,#c4b0ff);-webkit-background-clip:text;background-clip:text;color:transparent;opacity:0;transform:translateY(14px);animation:hmlet .7s cubic-bezier(.22,.9,.28,1) forwards}
-#hm-pre .meter{width:100%;display:grid;gap:10px}
-#hm-pre .bar{height:6px;border-radius:9px;background:rgba(255,255,255,.1);overflow:hidden;box-shadow:inset 0 1px 2px rgba(0,0,0,.4)}
-#hm-pre .bar s{display:block;height:100%;width:0;border-radius:9px;background:linear-gradient(90deg,#7c3aed,#f0abfc,#7c3aed);background-size:200% 100%;box-shadow:0 0 16px #a855f7;transition:width .5s cubic-bezier(.22,.9,.28,1);animation:hmsh 1.6s linear infinite}
-#hm-pre .row{display:flex;justify-content:space-between;align-items:center;font:500 12px/1 "Manrope",system-ui,sans-serif;letter-spacing:.06em;color:#b4acd0}
-#hm-pre .row b{font:700 12.5px "JetBrains Mono",ui-monospace,monospace;color:#fff;font-variant-numeric:tabular-nums}
-@keyframes hmspin{to{transform:rotate(360deg)}}
-@keyframes hmpulse{50%{transform:scale(.94);box-shadow:0 0 0 3px rgba(255,255,255,.12),0 0 60px 6px rgba(168,85,247,.9)}}
-@keyframes hmsh{to{background-position:200% 0}}
-@keyframes hmin{from{opacity:0;transform:translateY(24px) scale(.94)}to{opacity:1;transform:none}}
-@keyframes hmlet{to{opacity:1;transform:none}}
-@keyframes hmf1{to{transform:translate3d(14vmax,10vmax,0) scale(1.2)}}
-@keyframes hmf2{to{transform:translate3d(-12vmax,-10vmax,0) scale(.9)}}
-@keyframes hmup{0%{transform:translateY(0);opacity:0}15%{opacity:.9}100%{transform:translateY(-105vh);opacity:0}}
-@media (prefers-reduced-motion:reduce){#hm-pre .lb,#hm-pre .orb::before,#hm-pre .orb::after,#hm-pre .face,#hm-pre .dots i,#hm-pre .bar s{animation:none}#hm-pre h2 span{animation:none;opacity:1;transform:none}}
-</style><noscript><style>
-#hm-pre{display:none!important}
-</style></noscript>
+
 <style id="hm-v2">
 /* ============ HOMURA v2 : glass boxes, living background, silky motion ============ */
 :root{--glass-a:rgba(255,255,255,.085);--glass-b:rgba(255,255,255,.03);--glass-line:rgba(255,255,255,.15);--glass-hi:rgba(255,255,255,.22);
@@ -989,10 +954,9 @@ html.hm-app .sp{left:var(--sw);z-index:75}
    linear-gradient(180deg,rgba(19,11,40,.95),rgba(8,5,18,.97));
   border-right:1px solid rgba(183,156,255,.14);
   -webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
-#hmSide::after{content:"";position:absolute;top:0;bottom:0;right:-1px;width:2px;pointer-events:none;
-  background:linear-gradient(180deg,transparent,rgba(183,156,255,.95),rgba(240,171,252,.8),transparent);
-  background-size:100% 260%;animation:hmEdge 7s linear infinite;filter:blur(.4px)}
-@keyframes hmEdge{0%{background-position:0 -160%}100%{background-position:0 160%}}
+#hmSide::after{content:"";position:absolute;top:-100%;height:300%;right:-1px;width:2px;pointer-events:none;will-change:transform;
+  background:linear-gradient(180deg,transparent 0,rgba(183,156,255,.95) 16%,rgba(240,171,252,.8) 24%,transparent 40%,transparent 60%,rgba(183,156,255,.95) 76%,rgba(240,171,252,.8) 84%,transparent 100%);animation:hmEdge 9s linear infinite}
+@keyframes hmEdge{to{transform:translate3d(0,33.33%,0)}}
 #hmSide .hm-gear{position:absolute;left:-110px;bottom:-110px;width:340px;height:340px;opacity:.10;pointer-events:none;animation:hmSpin 120s linear infinite}
 #hmSide .hm-gear.g2{left:auto;right:-70px;bottom:120px;width:170px;height:170px;opacity:.07;animation-duration:70s;animation-direction:reverse}
 @keyframes hmSpin{to{transform:rotate(360deg)}}
@@ -1061,8 +1025,9 @@ html.hm-app main.hm-stage::after{content:attr(data-kanji);position:fixed;right:c
   writing-mode:vertical-rl;font:900 clamp(70px,11vw,170px)/1 "Noto Serif JP","Yu Mincho","Hiragino Mincho ProN",serif;letter-spacing:.12em;
   color:transparent;-webkit-text-stroke:1px rgba(183,156,255,.17);opacity:.9;transition:opacity .4s}
 .hm-page{display:none;position:relative;z-index:1;min-height:100%}
-.hm-page.on{display:block;animation:hmIn .6s cubic-bezier(.2,.8,.2,1) both}
-@keyframes hmIn{from{opacity:0;transform:translateY(22px) scale(.992);filter:blur(10px)}to{opacity:1;transform:none;filter:blur(0)}}
+.hm-page.on{display:block;animation:hmIn .5s cubic-bezier(.22,.9,.28,1) backwards}
+.hm-page.on.out{opacity:0;transform:translate3d(0,-6px,0);animation:none;transition:opacity .17s ease,transform .17s ease;pointer-events:none}
+@keyframes hmIn{from{opacity:0;transform:translate3d(0,14px,0)}to{opacity:1;transform:none}}
 .hm-page .wrap{max-width:1180px;padding-inline:clamp(18px,3.2vw,44px)}
 html.hm-app .hm-page .sec{padding-block:clamp(24px,4.6vh,46px)!important}
 html.hm-app .hm-page .sec-head{margin-bottom:clamp(14px,2.6vh,24px)}
@@ -1071,11 +1036,6 @@ html.hm-app .hm-page .sec-head p.lede{margin-top:8px}
 html.hm-app .toc{top:16px!important;max-height:calc(100vh - 40px);overflow:auto}
 html.hm-app [id]{scroll-margin-top:16px}
 
-/* time-stop ring on every page change */
-#hmRing{position:fixed;z-index:6;left:calc(var(--sw) + (100vw - var(--sw))/2);top:50%;width:80px;height:80px;margin:-40px 0 0 -40px;border-radius:50%;pointer-events:none;opacity:0;
-  border:2px solid rgba(196,171,255,.9);box-shadow:0 0 40px 6px rgba(139,92,246,.6),inset 0 0 30px rgba(139,92,246,.4)}
-#hmRing.go{animation:hmRing .85s cubic-bezier(.15,.7,.2,1)}
-@keyframes hmRing{0%{opacity:.95;transform:scale(.2)}100%{opacity:0;transform:scale(26)}}
 
 /* ---------- Home ---------- */
 .hm-page[data-page="home"].on{display:flex;flex-direction:column;justify-content:center}
@@ -1117,7 +1077,6 @@ html.hm-app .foot{margin-top:clamp(18px,4vh,40px);padding-block:26px 30px}
   html.hm-drawer #hmShade{opacity:1;pointer-events:auto}
   html.hm-app main.hm-stage{left:0;top:58px}
   html.hm-app main.hm-stage::after{top:70px;font-size:clamp(60px,20vw,110px);opacity:.55}
-  #hmRing{left:50%}
   .hm-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
   #preview .dm{height:clamp(460px,calc(100vh - 280px),620px)!important}
 }
@@ -1126,7 +1085,7 @@ html.hm-app .foot{margin-top:clamp(18px,4vh,40px);padding-block:26px 30px}
   .hm-brand{padding-bottom:8px}.hm-brand .brand-av{width:42px;height:42px}.hm-brand small{display:none}
   html body #hmSide #navLinks a.hm-l{padding:7px 12px!important}.hm-lbl{padding-top:8px}.hm-chip{margin-top:6px;padding:6px 12px}
 }
-@media (prefers-reduced-motion:reduce){#hmSide::after,#hmSide .hm-gear,.hm-brand .gem{animation:none}.hm-page.on{animation:none}#hmRing{display:none}}
+@media (prefers-reduced-motion:reduce){#hmSide::after,#hmSide .hm-gear,.hm-brand .gem{animation:none}.hm-page.on{animation:none}}
 html.fx-off #hmSide::after,html.fx-off #hmSide .hm-gear{animation:none}
 
 /* ---------- polish ---------- */
@@ -1249,21 +1208,130 @@ html.hm-app main.hm-stage[data-kanji="魔法"]::after{opacity:.35}
   .hm-chip{margin-top:6px;padding:6px 12px}
 }
 
+/* ---------- smooth + no flicker ---------- */
+html.js .hm-page .rv,html.js .hm-page .rv.in{opacity:1!important;transform:none!important;filter:none!important;transition:none!important}
+.hm-page{contain:layout style}
+a,button,summary,label,[role=button]{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+html body #hmSide #navLinks a.hm-l:active{transform:scale(.97)!important;transition-duration:.12s}
+.hm-bot .btn:active,.hm-tile:active{transform:scale(.97)}
+.hm-snd.off .w{display:none}
+.hm-snd:not(.off) .x{display:none}
+.hm-snd svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+/* changelog badges: the dashboard switch (.tg) was leaking into them */
+.cl .tg{width:auto;height:auto;flex:none;transition:none}
+.cl .tg::after{content:none;display:none}
+/* low-power devices keep the look, drop the expensive blur */
+html.hm-lite *,html.hm-lite *::before,html.hm-lite *::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html.hm-lite #hmSide::after,html.hm-lite #hmSide .hm-gear,html.hm-lite .hm-brand .gem{animation:none!important}
+html.hm-lite #hmSide{background:linear-gradient(180deg,#130b28,#08051200),#0a0617}
+html.hm-lite .hm-page.on{animation-duration:.32s}
+/* soften the hard bottom edge of the big cloud layer */
+#anime .cloud{-webkit-mask-image:linear-gradient(180deg,#000 35%,transparent 92%);mask-image:linear-gradient(180deg,#000 35%,transparent 92%)}
+
 </style>
 </head>
 <body>
-<div id="hm-pre" role="status" aria-live="polite" aria-label="Loading"><i class="lb x1"></i><i class="lb x2"></i><i class="lb x3"></i><div class="dots" id="hm-dots"></div><div class="lc"><div class="orb"><div class="face"></div></div><h2 aria-label="HOMURA"><span style="animation-delay:.05s">H</span><span style="animation-delay:.12s">O</span><span style="animation-delay:.19s">M</span><span style="animation-delay:.26s">U</span><span style="animation-delay:.33s">R</span><span style="animation-delay:.4s">A</span></h2><div class="meter"><div class="bar"><s id="hm-pre-bar"></s></div><div class="row"><span id="hm-pre-t">Waking up Homura…</span><b id="hm-pre-n">0%</b></div></div></div></div>
+<style id="hl-css">
+#hl{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;overflow:hidden;color:#efeafd;
+ background:radial-gradient(900px 600px at 78% -5%,rgba(124,58,237,.42),transparent 62%),radial-gradient(700px 520px at -5% 105%,rgba(192,38,211,.22),transparent 62%),linear-gradient(180deg,#07030f,#120828 60%,#1a0b3c);
+ opacity:1;transition:opacity .9s cubic-bezier(.22,.9,.28,1),visibility 0s linear .9s}
+#hl.done{opacity:0;visibility:hidden;pointer-events:none}
+#hl .st{position:absolute;inset:0}
+#hl .st i{position:absolute;width:2px;height:2px;border-radius:50%;background:#fff;opacity:.6;animation:hlTw 4s ease-in-out infinite}
+@keyframes hlTw{50%{opacity:.1;transform:scale(.6)}}
+#hl .mn{position:absolute;right:10vw;top:10vh;width:clamp(110px,16vw,200px);aspect-ratio:1;border-radius:50%;opacity:.55;
+ background:radial-gradient(circle at 36% 32%,#fff6ff,#e6d4ff 40%,#b79cff 80%);box-shadow:0 0 80px 18px rgba(183,156,255,.28)}
+#hl svg.mt{position:absolute;left:0;right:0;bottom:0;width:100%;height:34vh;min-height:160px}
+#hl .box{position:relative;display:grid;justify-items:center;gap:16px;padding:24px;text-align:center;animation:hlRise 1s cubic-bezier(.22,.9,.28,1) both}
+@keyframes hlRise{from{opacity:0;transform:translate3d(0,16px,0)}to{opacity:1;transform:none}}
+#hl .emb{position:relative;width:148px;height:148px}
+#hl .emb .face{position:absolute;inset:13px;border-radius:50%;background:var(--av,radial-gradient(circle,#b79cff,#7c3aed)) 40% 20%/cover;box-shadow:0 0 0 3px rgba(183,156,255,.85),0 0 50px -2px rgba(139,92,246,.95);animation:hlBreath 3.6s ease-in-out infinite}
+@keyframes hlBreath{50%{box-shadow:0 0 0 3px rgba(216,190,255,.95),0 0 70px 2px rgba(167,139,250,1)}}
+#hl .emb svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+#hl .emb .r1{fill:none;stroke:rgba(183,156,255,.45);stroke-width:1}
+#hl .emb .tk{fill:none;stroke:#b79cff;stroke-width:5;transform-origin:50% 50%;animation:hlSpin 40s linear infinite}
+#hl .emb .or{fill:none;stroke:rgba(240,171,252,.45);stroke-width:1;stroke-dasharray:3 9;transform-origin:50% 50%;animation:hlSpin 28s linear infinite reverse}
+#hl .emb .hd{stroke:#f0abfc;stroke-width:3;stroke-linecap:round;transform-origin:50% 50%;animation:hlSpin 6s linear infinite;filter:drop-shadow(0 0 6px #f0abfc)}
+@keyframes hlSpin{to{transform:rotate(360deg)}}
+#hl .gem{position:absolute;left:14px;bottom:14px;width:20px;height:20px;transform:rotate(45deg);border-radius:4px 9px 4px 9px;background:linear-gradient(135deg,#f5e8ff,#8b5cf6 55%,#4c1d95);box-shadow:0 0 18px 4px rgba(167,139,250,.95);animation:hlGem 2.8s ease-in-out infinite}
+@keyframes hlGem{50%{filter:brightness(1.5)}}
+#hl .jp{font:900 13px "Noto Serif JP","Yu Mincho",serif;letter-spacing:.7em;text-indent:.7em;color:rgba(196,171,255,.8)}
+#hl h2{margin:0;display:flex;gap:.3em;font:800 30px/1 "Bricolage Grotesque","Segoe UI",system-ui,sans-serif;letter-spacing:.22em;text-indent:.22em}
+#hl h2 span{display:inline-block;background:linear-gradient(180deg,#fff,#c4b0ff);-webkit-background-clip:text;background-clip:text;color:transparent;opacity:0;transform:translate3d(0,10px,0);animation:hlRise .7s cubic-bezier(.22,.9,.28,1) forwards}
+#hl .mt2{width:min(260px,72vw);display:grid;gap:9px;margin-top:6px}
+#hl .bar{height:4px;border-radius:9px;background:rgba(255,255,255,.1);overflow:hidden}
+#hl .bar s{display:block;height:100%;width:100%;border-radius:9px;transform-origin:0 50%;transform:scaleX(0);background:linear-gradient(90deg,#7c3aed,#f0abfc);box-shadow:0 0 14px #a855f7;transition:transform .35s cubic-bezier(.22,.9,.28,1)}
+#hl .row{display:flex;justify-content:space-between;font:500 12px/1 "Manrope",system-ui,sans-serif;letter-spacing:.06em;color:#b4acd0}
+#hl .row b{font:700 12px "JetBrains Mono",ui-monospace,monospace;color:#fff;font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){#hl .st i,#hl .tk,#hl .or,#hl .hd,#hl .face,#hl .gem{animation:none}#hl h2 span,#hl .box{animation:none;opacity:1;transform:none}}
+</style><noscript><style>#hl{display:none!important}</style></noscript>
+<div id="hl" role="status" aria-live="polite" aria-label="Loading">
+ <div class="st" id="hl-st"></div><div class="mn"></div>
+ <svg class="mt" viewBox="0 0 1440 300" preserveAspectRatio="none" aria-hidden="true"><path d="M0 200L120 140 240 190 360 100 480 190 600 150 740 210 880 120 1000 190 1130 140 1260 200 1440 160V300H0z" fill="#2a1659" opacity=".5"/><path d="M0 250L110 210 230 245 360 190 500 248 660 205 820 250 980 200 1140 250 1300 215 1440 245V300H0z" fill="#150a33" opacity=".9"/></svg>
+ <div class="box">
+  <div class="emb" aria-hidden="true">
+   <svg viewBox="0 0 200 200"><circle class="r1" cx="100" cy="100" r="96"/><circle class="or" cx="100" cy="100" r="99"/><circle class="tk" cx="100" cy="100" r="88" pathLength="100" stroke-dasharray="0.6 3.4"/><line class="hd" x1="100" y1="100" x2="100" y2="24"/></svg>
+   <div class="face"></div><i class="gem"></i>
+  </div>
+  <div class="jp" aria-hidden="true">暁美ほむら</div>
+  <h2 aria-label="HOMURA"><span style="animation-delay:.1s">H</span><span style="animation-delay:.17s">O</span><span style="animation-delay:.24s">M</span><span style="animation-delay:.31s">U</span><span style="animation-delay:.38s">R</span><span style="animation-delay:.45s">A</span></h2>
+  <div class="mt2"><div class="bar"><s id="hl-bar"></s></div><div class="row"><span id="hl-t">Winding the clock…</span><b id="hl-n">0%</b></div></div>
+ </div>
+</div>
 <script>
-(function(){var p=document.getElementById("hm-pre"),b=document.getElementById("hm-pre-bar"),t=document.getElementById("hm-pre-t"),nn=document.getElementById("hm-pre-n"),d=document.getElementById("hm-dots");if(!p)return;
-var v=6,shown=0,fin=false,t0=Date.now(),msgs=["Waking up Homura…","Lighting the lanterns…","Polishing the commands…","Almost there…"];
-if(d){for(var i=0;i<16;i++){var e=document.createElement("i");e.style.left=(Math.random()*100)+"%";e.style.animationDuration=(5+Math.random()*6)+"s";e.style.animationDelay=(-Math.random()*8)+"s";d.appendChild(e)}}
-function set(n){v=Math.max(v,n);if(b)b.style.width=Math.min(v,100)+"%";if(t)t.textContent=msgs[v>=88?3:v>=60?2:v>=30?1:0]}
-function tick(){shown+=(v-shown)*.14;if(Math.abs(v-shown)<.4)shown=v;if(nn)nn.textContent=Math.round(shown)+"%";if(!(fin&&shown>=100))requestAnimationFrame(tick)}
-var iv=setInterval(function(){if(!fin&&v<90)set(v+(90-v)*.1+1)},160);set(10);tick();
-function done(){if(fin)return;fin=true;clearInterval(iv);set(100);var wait=Math.max(250,700-(Date.now()-t0));setTimeout(function(){p.classList.add("done");document.documentElement.classList.add("hm-ready");setTimeout(function(){if(p.parentNode)p.parentNode.removeChild(p)},1300)},wait)}
-var go=function(){if(document.fonts&&document.fonts.ready)document.fonts.ready.then(done,done);else done()};if(document.readyState!=="loading")go();else document.addEventListener("DOMContentLoaded",go);
-setTimeout(done,3500)})();
+(function(){
+var p=document.getElementById("hl"),b=document.getElementById("hl-bar"),t=document.getElementById("hl-t"),nn=document.getElementById("hl-n"),st=document.getElementById("hl-st");
+if(!p)return;
+var root=document.documentElement,v=8,shown=0,fin=false,t0=Date.now(),raf=0,iv=0;
+var msgs=["Winding the clock…","Gathering moonlight…","Sealing the gates…","Ready"];
+if(st){for(var i=0;i<26;i++){var e=document.createElement("i");e.style.left=(Math.random()*100)+"%";e.style.top=(Math.random()*70)+"%";e.style.animationDelay=(-Math.random()*4)+"s";e.style.animationDuration=(3+Math.random()*4)+"s";st.appendChild(e)}}
+function set(n){v=Math.max(v,Math.min(n,100));if(b)b.style.transform="scaleX("+(v/100)+")";if(t)t.textContent=msgs[v>=100?3:v>=66?2:v>=33?1:0]}
+function tick(){shown+=(v-shown)*.16;if(Math.abs(v-shown)<.4)shown=v;if(nn)nn.textContent=Math.round(shown)+"%";if(!(fin&&shown>=100))raf=requestAnimationFrame(tick)}
+iv=setInterval(function(){if(!fin&&v<90)set(v+(90-v)*.1+1)},180);set(10);tick();
+
+/* ===== Homura voice =====
+   To use a real recording, upload it to the site root and put its path here, e.g. "/homura-voice.mp3".
+   Left empty, a short spoken line is generated by the browser instead. */
+var VOICE_SRC="";
+var LINE_EN="I am Homura. I will protect this server.",LINE_JA="暁美ほむらです。このサーバーは、私が守ります。";
+var audio=null,played=false,armed=false;
+function pref(){try{return localStorage.getItem("hm-snd")!=="0"}catch(e){return true}}
+function seen(){try{return sessionStorage.getItem("hm-voice")==="1"}catch(e){return false}}
+function mark(){try{sessionStorage.setItem("hm-voice","1")}catch(e){}}
+function speak(){
+ try{
+  if(VOICE_SRC){audio=audio||new Audio(VOICE_SRC);audio.currentTime=0;audio.volume=.9;var pr=audio.play();if(pr&&pr.catch)pr.catch(function(){});return true}
+  var ss=window.speechSynthesis;if(!ss||!window.SpeechSynthesisUtterance)return false;
+  ss.cancel();
+  var vs=ss.getVoices?ss.getVoices():[],ja=null;for(var i=0;i<vs.length;i++){if(/^ja/i.test(vs[i].lang)){ja=vs[i];break}}
+  var u=new SpeechSynthesisUtterance(ja?LINE_JA:LINE_EN);
+  if(ja){u.voice=ja;u.lang=ja.lang}else u.lang="en-US";
+  u.pitch=ja?1.05:.8;u.rate=.88;u.volume=.9;ss.speak(u);return true;
+ }catch(e){return false}
+}
+function stop(){try{if(audio)audio.pause();if(window.speechSynthesis)window.speechSynthesis.cancel()}catch(e){}}
+function play(force){if(!force&&(played||seen()||!pref()))return;played=true;mark();speak()}
+function arm(){
+ if(armed||played||seen()||!pref())return;armed=true;
+ var go=function(){["pointerdown","keydown","touchstart"].forEach(function(n){removeEventListener(n,go,true)});play(false)};
+ ["pointerdown","keydown","touchstart"].forEach(function(n){addEventListener(n,go,true)});
+}
+window.hmVoice={play:play,stop:stop};
+
+function done(){
+ if(fin)return;fin=true;clearInterval(iv);set(100);
+ var wait=Math.max(900,1500-(Date.now()-t0));
+ setTimeout(function(){
+  p.classList.add("done");root.classList.add("hm-ready");arm();
+  setTimeout(function(){cancelAnimationFrame(raf);if(p.parentNode)p.parentNode.removeChild(p)},1100);
+ },wait);
+}
+var go=function(){if(document.fonts&&document.fonts.ready)document.fonts.ready.then(done,done);else done()};
+if(document.readyState!=="loading")go();else document.addEventListener("DOMContentLoaded",go);
+setTimeout(done,3800);
+})();
 </script>
+
 
 <script id="hm-smooth">
 /* Silky inertial scrolling (mouse wheel / trackpad). Native on touch screens, keyboard, scrollbar drag. */
@@ -1368,10 +1436,9 @@ setTimeout(done,3500)})();
     <a class="btn ghost" id="navDash" href="/dashboard.html">Dashboard</a>
     <a class="btn" id="navInvite" href="#" target="_blank" rel="noopener" hidden>Invite Homura</a>
     <div class="row"><div class="fx" id="fx"><button class="fx-btn" id="fxBtn" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Effects settings" title="Effects"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z"/></svg></button>
-      <div class="fx-pop" id="fxPop" hidden><p>Effects</p><label class="sw"><input type="checkbox" id="fxAnim"><span class="tg"></span>Animations</label><label class="sw" id="fxTrailRow"><input type="checkbox" id="fxTrail"><span class="tg"></span>Mouse trail</label><small>Turn off for the smoothest performance.</small></div></div><div class="legal-l"><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a></div></div>
+      <div class="fx-pop" id="fxPop" hidden><p>Effects</p><label class="sw"><input type="checkbox" id="fxAnim"><span class="tg"></span>Animations</label><label class="sw" id="fxTrailRow"><input type="checkbox" id="fxTrail"><span class="tg"></span>Mouse trail</label><small>Turn off for the smoothest performance.</small></div></div><button class="fx-btn hm-snd" id="hmSnd" type="button" aria-pressed="true" aria-label="Mute Homura voice"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="w" d="M15.5 9a4.2 4.2 0 010 6M18 6.6a7.6 7.6 0 010 10.8"/><path class="x" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button><div class="legal-l"><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a></div></div>
   </div>
 </aside>
-<div id="hmRing" aria-hidden="true"></div>
 
 <main id="top" class="hm-stage" data-kanji="ほむら" tabindex="-1">
 <div class="hm-page on" id="pg-home" data-page="home" data-kanji="ほむら">
@@ -2860,8 +2927,8 @@ root.classList.add("hm-app");
 var pages=[].slice.call(stage.querySelectorAll(".hm-page"));
 var byName={};pages.forEach(function(p){byName[p.dataset.page]=p});
 var links=[].slice.call(side.querySelectorAll("a.hm-l"));
-var ring=document.getElementById("hmRing");
-var current="";
+var current="",swapT=0,reduced=matchMedia("(prefers-reduced-motion:reduce)").matches;
+if(matchMedia("(pointer:coarse)").matches||(navigator.hardwareConcurrency||8)<=4||(navigator.deviceMemory||8)<=4)root.classList.add("hm-lite");
 var TITLES={home:"Homura | Discord security and server bot",status:"Live status · Homura",preview:"Live preview · Homura",features:"Features · Homura",commands:"Commands · Homura",premium:"Premium · Homura",partners:"Partners · Homura",updates:"Updates · Homura",docs:"Docs · Homura",developer:"Developer · Homura",support:"Support · Homura"};
 
 function pageOf(el){while(el&&el!==stage){if(el.classList&&el.classList.contains("hm-page"))return el;el=el.parentNode}return null}
@@ -2886,31 +2953,38 @@ function closeDrawer(){
 function show(name,el,instant){
   var pg=byName[name];if(!pg)return;
   var changed=name!==current;
-  if(changed){
-    pages.forEach(function(p){p.classList.toggle("on",p===pg)});
-    current=name;
-    stage.setAttribute("data-kanji",pg.dataset.kanji||"");
-    stage.scrollTop=0;
-    links.forEach(function(a){
-      var on=a.dataset.page===name;
-      a.classList.toggle("on",on);
-      if(on)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current");
-    });
-    document.title=TITLES[name]||document.title;
-    if(ring&&!instant){ring.classList.remove("go");void ring.offsetWidth;ring.classList.add("go")}
-    // charts & canvases measure themselves when their page becomes visible
-    try{window.dispatchEvent(new Event("resize"))}catch(e){}
-  }
   if(name==="premium"&&el&&el.id==="premium-faq"){setTab("faq");el=null}
   else if(name==="premium"&&!el&&changed&&prem&&prem.dataset.tab==="faq")setTab("plans");
   if(name==="docs"&&el){
     var sec=el.closest&&el.closest(".doc>section[id^='d-']"),ix=sec?docSecs.indexOf(sec):-1;
     if(ix>-1){docShow(ix,false);if(el===sec)el=null}
   }
-  if(el){
-    var go=function(){try{el.scrollIntoView({behavior:instant?"auto":"smooth",block:"start"})}catch(e){el.scrollIntoView()}};
-    changed?setTimeout(go,60):go();
-  }
+  var finish=function(){
+    var smooth=changed?false:!instant;
+    if(el){try{el.scrollIntoView({behavior:smooth?"smooth":"auto",block:"start"})}catch(e){el.scrollIntoView()}}
+  };
+  if(changed){
+    var prev=byName[current];
+    clearTimeout(swapT);
+    current=name;
+    stage.setAttribute("data-kanji",pg.dataset.kanji||"");
+    links.forEach(function(a){
+      var on=a.dataset.page===name;
+      a.classList.toggle("on",on);
+      if(on)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current");
+    });
+    document.title=TITLES[name]||document.title;
+    var swap=function(){
+      pages.forEach(function(p){p.classList.remove("on","out")});
+      pg.classList.add("on");
+      stage.scrollTop=0;
+      try{window.dispatchEvent(new Event("resize"))}catch(e){}
+      onStage();
+      finish();
+    };
+    if(prev&&prev.classList.contains("on")&&!instant&&!reduced){prev.classList.add("out");swapT=setTimeout(swap,170)}
+    else swap();
+  }else finish();
   closeDrawer();
 }
 
@@ -2965,6 +3039,12 @@ function onStage(){
 stage.addEventListener("scroll",onStage,{passive:true});
 if(tt)tt.addEventListener("click",function(){stage.scrollTo({top:0,behavior:"smooth"})});
 if("ResizeObserver"in window)new ResizeObserver(onStage).observe(stage);
+
+/* voice toggle */
+var snd=document.getElementById("hmSnd");
+function sndPref(){try{return localStorage.getItem("hm-snd")!=="0"}catch(e){return true}}
+function sndPaint(){if(!snd)return;var on=sndPref();snd.classList.toggle("off",!on);snd.setAttribute("aria-pressed",String(on));snd.setAttribute("aria-label",on?"Mute Homura voice":"Unmute Homura voice")}
+if(snd){sndPaint();snd.addEventListener("click",function(){var on=!sndPref();try{localStorage.setItem("hm-snd",on?"1":"0")}catch(e){}sndPaint();if(on&&window.hmVoice)window.hmVoice.play(true);else if(window.hmVoice)window.hmVoice.stop()})}
 
 /* live chip in the sidebar mirrors the bot status from the hero */
 var chip=document.getElementById("hmChip");
