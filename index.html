@@ -1233,6 +1233,12 @@ html.hm-app main.hm-stage{scroll-behavior:auto}
 html body #hmSide #navLinks a.hm-l:hover{transform:none;background:rgba(255,255,255,.06)!important}
 html body #hmSide #navLinks a.hm-l:hover svg{transform:none}
 
+/* commands: show every category chip (wrap instead of hidden sideways scroll) */
+.hm-page[data-page="commands"] #commands .chips,
+.hm-page[data-page="commands"] #commands .tagrow{flex-wrap:wrap!important;overflow:visible!important;max-height:none!important;gap:6px 8px!important}
+.hm-page[data-page="commands"] #commands .chip{padding:6px 12px;font-size:13px}
+.hm-page[data-page="commands"] #commands .chips{margin:0 0 6px!important;padding:0}
+
 </style>
 </head>
 <body>
